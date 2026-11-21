@@ -509,6 +509,24 @@ def corrigir_horario_verao(df: pd.DataFrame) -> pd.DataFrame:
 df = corrigir_horario_verao(df)
 """)
 
+md(r"""
+### 4.5 Dias copiados (duplicatas internas)
+
+Os cliente-dias idênticos ao dia anterior ou ao mesmo dia da semana anterior (seção 3.2) viram `NaN`. Mantemos o dia original e descartamos a cópia, que é sempre a data posterior.
+""")
+
+code(r"""
+def remover_dias_copiados(df: pd.DataFrame) -> pd.DataFrame:
+    assert df.index[0] == df.index[0].normalize() and len(df) % 96 == 0, "df precisa começar à meia-noite"
+    copiado = detectar_dias_copiados(df)
+    mascara = np.repeat(copiado, 96, axis=0)        # expande dia -> 96 registros de 15 min
+    print(f"Cliente-dias copiados -> NaN: {copiado.sum():,} ({mascara.sum():,} registros)")
+    return df.mask(mascara)
+
+
+df = remover_dias_copiados(df)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
