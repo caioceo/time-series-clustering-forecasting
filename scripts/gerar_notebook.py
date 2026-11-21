@@ -321,6 +321,38 @@ md(r"""
 A entrada dos clientes acontece em duas levas: cerca de 160 já medem em **janeiro/2011** e outros ~160 só começam em **janeiro/2012**; o restante entra aos poucos até 2014. Os zeros anteriores à entrada não são consumo zero: são **dados ausentes** e precisam virar `NaN`. Por isso o recorte de análise começa em 2012.
 """)
 
+md("### 3.5 Incoerências do horário de verão")
+
+code(r"""
+def ultimo_domingo(ano: int, mes: int) -> pd.Timestamp:
+    # Em Portugal o horário de verão muda no último domingo de março e de outubro.
+    fim_mes = pd.Timestamp(ano, mes, 1) + pd.offsets.MonthEnd(0)
+    return fim_mes - pd.Timedelta(days=(fim_mes.weekday() + 1) % 7)
+
+
+dias_marco = [ultimo_domingo(a, 3) for a in range(2011, 2015)]
+dias_outubro = [ultimo_domingo(a, 10) for a in range(2011, 2015)]
+
+# Consumo total da rede (soma dos clientes) nas primeiras horas desses dias
+total = df_raw.sum(axis=1)
+fig, axes = plt.subplots(1, 2, figsize=(14, 4), sharey=True)
+for dia in dias_marco:
+    trecho = total[dia: dia + pd.Timedelta(hours=4)]
+    axes[0].plot(trecho.index.hour + trecho.index.minute / 60, trecho.values, marker="o", ms=3, label=dia.date())
+for dia in dias_outubro:
+    trecho = total[dia: dia + pd.Timedelta(hours=4)]
+    axes[1].plot(trecho.index.hour + trecho.index.minute / 60, trecho.values, marker="o", ms=3, label=dia.date())
+axes[0].set(title="Último domingo de março: buraco entre 1h e 2h", xlabel="hora", ylabel="consumo total (kW)")
+axes[1].set(title="Último domingo de outubro: pico entre 1h e 2h", xlabel="hora")
+for ax in axes:
+    ax.legend(fontsize=8)
+plt.tight_layout(); salvar("fig02_horario_verao"); plt.show()
+""")
+
+md(r"""
+O gráfico confirma a nota da documentação: em março a rede inteira vai a zero entre 1h e 2h (hora que não existiu) e em outubro aparece um pico nesse intervalo (duas horas somadas). As duas coisas são **artefatos do relógio**, não comportamento de consumo. Se ficarem na série, o Matrix Profile vai apontá-las como anomalias e o ARIMA vai tratá-las como choques. São corrigidas na seção 4.4.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
