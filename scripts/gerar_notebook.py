@@ -132,6 +132,69 @@ def salvar(nome):
         plt.gcf().savefig(DIR_IMG / f"{nome}.png", dpi=200, bbox_inches="tight")
 """)
 
+# =============================================================================
+# 2. Carregamento
+# =============================================================================
+md(r"""
+## 2. Carregamento da base de dados
+
+### 2.1 Fonte e justificativa
+
+**ElectricityLoadDiagrams20112014**, UCI ML Repository (Trindade, 2015), DOI [10.24432/C58C86](https://doi.org/10.24432/C58C86).
+
+Consumo elétrico de **370 clientes** de uma distribuidora portuguesa, medido a cada **15 minutos**, de 01/01/2011 a 01/01/2015. A base atende ao que o trabalho pede:
+
+- **Várias séries inter-relacionadas**: 370 clientes no mesmo período e na mesma rede, o que permite agrupar por formato de consumo (Etapa 1).
+- **Vários componentes temporais**: sazonalidade diária (dia × noite), semanal (dias úteis × fim de semana), anual (inverno × verão) e tendência de longo prazo por cliente.
+- **Problemas reais de qualidade**: clientes que entram na base depois de 2011 (zeros iniciais), falhas de medição e as distorções do horário de verão. Isso dá material concreto para a etapa de tratamento.
+
+### 2.2 Dicionário de variáveis
+
+| Variável | Tipo | Significado |
+|---|---|---|
+| índice (1ª coluna, sem nome) | `datetime`, passo de 15 min | Fim do intervalo de 15 min da medição. `2011-01-01 00:15:00` cobre 00:00–00:15. |
+| `MT_001` … `MT_370` | `float` | Potência média do cliente *i* no intervalo, em **kW**. Para obter energia (kWh) do intervalo divide-se por 4. |
+
+Observações da documentação original:
+- Não há valores ausentes declarados; clientes criados depois de 2011 aparecem com **zero** antes da entrada.
+- No dia da mudança para o horário de verão (março, dia com 23 h) os valores entre 1h e 2h são **zero** para todos os clientes.
+- No dia da volta ao horário normal (outubro, dia com 25 h) os valores entre 1h e 2h **somam duas horas** de consumo.
+""")
+
+code(r"""
+def obter_base() -> Path:
+    # Baixa e extrai a base apenas se o .txt ainda não existir localmente.
+    DIR_RAW.mkdir(parents=True, exist_ok=True)
+    if not ARQ_TXT.exists():
+        if not ARQ_ZIP.exists():
+            print("Baixando a base da UCI (~260 MB)...")
+            urllib.request.urlretrieve(URL_BASE, ARQ_ZIP)
+        with zipfile.ZipFile(ARQ_ZIP) as z:
+            z.extractall(DIR_RAW)
+    return ARQ_TXT
+
+
+def ler_base(caminho: Path) -> pd.DataFrame:
+    # O arquivo usa ';' como separador e ',' como decimal (padrão europeu).
+    # Lê em float32 para caber com folga na memória (140 mil linhas x 370 colunas).
+    colunas = pd.read_csv(caminho, sep=";", nrows=0).columns
+    tipos = {c: np.float32 for c in colunas[1:]}       # a 1ª coluna (datas) fica como texto
+    df = pd.read_csv(caminho, sep=";", decimal=",", index_col=0, dtype=tipos)
+    df.index = pd.to_datetime(df.index)
+    df.index.name = "timestamp"
+    return df
+
+
+t0 = time.time()
+if ARQ_CACHE.exists():
+    df_raw = pd.read_pickle(ARQ_CACHE)
+else:
+    df_raw = ler_base(obter_base())
+    df_raw.to_pickle(ARQ_CACHE)          # leitura do .txt leva ~1 min; o cache leva segundos
+print(f"Base carregada em {time.time() - t0:.1f} s  ->  {df_raw.shape[0]:,} linhas x {df_raw.shape[1]} clientes")
+df_raw.iloc[:5, :8]
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
