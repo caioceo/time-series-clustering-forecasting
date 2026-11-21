@@ -1021,6 +1021,31 @@ plot_sobreposicao([idx_motif, idx_vizinho], ["#C44E52", "#55A868"],
                   "Motif", nome="fig12b_motif_sobreposicao")
 """)
 
+md("### 6.4 Discord: a subsequência mais anômala")
+
+code(r"""
+P_finito = np.where(np.isnan(P), -np.inf, P)
+idx_discord = int(np.argmax(P_finito))
+idx_vizinho_d = int(I[idx_discord])
+print(f"Discord: {inicio_sub[idx_discord]:%a %d/%m/%Y %H:%M} | distância ao vizinho mais próximo = {P[idx_discord]:.3f}")
+print(f"Vizinho mais próximo do discord: {inicio_sub[idx_vizinho_d]:%a %d/%m/%Y %H:%M}")
+
+# Top-5 discords sem sobreposição (zona de exclusão de m pontos), para contexto
+P_tmp, top_discords = P_finito.copy(), []
+for _ in range(5):
+    i = int(np.argmax(P_tmp)); top_discords.append(i)
+    P_tmp[max(0, i - m): i + m] = -np.inf
+pd.DataFrame({"início": [inicio_sub[i] for i in top_discords],
+              "dia da semana": [inicio_sub[i].day_name() for i in top_discords],
+              "distância MP": [P[i] for i in top_discords]}).round(3)
+""")
+
+code(r"""
+plot_mp_destaque([idx_discord], ["#C44E52"], "Discord (maior valor do Matrix Profile)", nome="fig13a_discord_serie")
+plot_sobreposicao([idx_discord, idx_vizinho_d], ["#C44E52", "#4C72B0"],
+                  ["discord", "vizinho mais próximo"], "Discord", nome="fig13b_discord_sobreposicao")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
