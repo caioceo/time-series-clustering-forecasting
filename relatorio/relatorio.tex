@@ -123,4 +123,59 @@ A série representativa é o \textbf{medoide} do maior grupo da Etapa~1: o clien
 
 A série modelada é o consumo diário (kWh/dia) do mesmo cliente medoide, de 2012 a 2014. As últimas $56$ observações (06/11 a 31/12/2014) foram reservadas para teste e não participaram de nenhuma decisão. Sobre o treino ($1.040$ dias): (1) inspeção visual e decomposição STL; (2) ACF e PACF; (3) teste ADF; (4) diferenciações até a estacionariedade, combinando ADF e ACF; (5) busca de ordens por AIC com $p, q \in \{0,1,2\}$ e $P, Q \in \{0,1\}$, para um ARIMA não sazonal e um SARIMA com $s = 7$; (6) diagnóstico de resíduos (Ljung-Box, Jarque-Bera, gráficos); e (7) previsão com intervalo de confiança de $95\%$, comparada ao teste e a um modelo ingênuo sazonal (repetição da última semana).
 
+\section{Resultados e Discussão}
+
+\subsection{Agrupamento AGNES + DTW}
+
+A ligação \textit{average} preserva melhor as distâncias originais (correlação cofenética $0{,}874$ contra $0{,}796$ do Ward), mas, a partir de $k = 4$, isola clientes únicos em grupos próprios. A Tabela~\ref{tab:silhueta} e a Figura~\ref{fig:dendro} mostram que o máximo da silhueta é \textbf{Ward com $k = 2$} ($0{,}384$, apenas $9$ séries negativas, $3{,}4\%$). A segunda melhor opção é \textit{average} com $k = 3$ ($0{,}366$), mas seu menor grupo tem só $3$ clientes. No Ward, a silhueta cai para $0{,}17$ a partir de $k = 5$ e o número de séries negativas passa de $30$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Silhueta média e número de séries com $s(i) < 0$ por ligação e $k$ (264 clientes).}
+  \label{tab:silhueta}
+  \footnotesize
+  \begin{tabular}{ccccc}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Average}} & \multicolumn{2}{c}{\textbf{Ward}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    $k$ & Silhueta & $s(i)<0$ & Silhueta & $s(i)<0$ \\
+    \midrule
+    2 & $0{,}232$ & 16 & $\mathbf{0{,}384}$ & \textbf{9} \\
+    3 & $0{,}366$ & 8 & $0{,}329$ & 27 \\
+    4 & $0{,}336^{\dagger}$ & 12 & $0{,}304$ & 22 \\
+    5 & $0{,}332^{\dagger}$ & 12 & $0{,}170$ & 43 \\
+    6 & $0{,}308^{\dagger}$ & 11 & $0{,}178$ & 35 \\
+    \bottomrule
+  \end{tabular}\\
+  {\scriptsize $^{\dagger}$Partição com grupo de um único cliente.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig09_dendrograma_corte.png}\\[3pt]
+  \includegraphics[width=0.75\columnwidth]{../imagens/fig07_silhueta_por_k.png}
+  \caption{Topo: dendrograma AGNES (Ward, DTW) com a linha de corte definida pela silhueta ($k = 2$). Base: silhueta média por $k$ para as duas ligações.}
+  \label{fig:dendro}
+\end{figure}
+
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../imagens/fig08_silhueta_detalhada.png}
+  \caption{Gráficos de silhueta detalhados (Ward, $k = 2$ a $7$). Cada faixa é um grupo, ordenado pelo valor de $s(i)$; a linha vermelha é a média. Barras à esquerda do zero são séries mais próximas de outro grupo do que do próprio.}
+  \label{fig:silhueta}
+\end{figure*}
+
+\textbf{Pontos negativos e ruído.} No corte escolhido, as $9$ séries com $s(i) < 0$ têm valores próximos de zero (o menor é $-0{,}12$): são clientes de fronteira, com características dos dois perfis, e não ruído grave. Nos cortes maiores (Figura~\ref{fig:silhueta}) aparecem grupos pequenos, com a maior parte das barras negativas. Esses grupos não são coesos: foram criados só porque o algoritmo foi forçado a dividir.
+
+\textbf{Como a silhueta define o corte.} O dendrograma mostra todas as partições possíveis, mas não indica onde cortar; o ``maior salto vertical'' é subjetivo e depende da escala do gráfico. Cada altura de corte corresponde a um $k$, e a silhueta avalia esse $k$ com coesão e separação medidas na \textbf{matriz DTW original}, e não nas alturas do dendrograma. A curva de silhueta indica o candidato; o gráfico detalhado o valida, mostrando se todos os grupos ultrapassam a média, se há grupos desproporcionais e quantas séries ficam negativas. A altura de corte desenhada no dendrograma é o ponto médio entre a fusão que leva a $k$ grupos e a que leva a $k-1$.
+
+\textbf{Interpretação.} A Figura~\ref{fig:perfis} mostra perfis quase espelhados. O \textbf{Grupo~1} ($173$ clientes) tem pico no verão (julho--agosto) e o maior consumo semanal no sábado, assinatura de comércio, restauração e turismo. O \textbf{Grupo~2} ($91$ clientes) tem pico no inverno e queda forte no domingo, assinatura de serviços e escritórios com aquecimento elétrico. Essa oposição sazonal domina a distância DTW entre séries anuais e explica por que o corte em dois grupos é o mais nítido.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig10_perfis_grupos.png}
+  \caption{Série média de cada grupo (Z-score, média móvel de 7 dias) e perfil semanal médio.}
+  \label{fig:perfis}
+\end{figure}
+
 \end{document}
