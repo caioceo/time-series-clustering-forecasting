@@ -850,6 +850,50 @@ print(f"{len(negativos)} séries com s(i) < 0 em {METODO}, k={K}:")
 negativos.head(15)
 """)
 
+md("### 5.4 Corte do dendrograma no *k* escolhido")
+
+code(r"""
+Z = ligacoes[METODO]
+# Altura de corte entre a fusão que leva a K grupos e a que leva a K-1 grupos
+altura_corte = (Z[-K, 2] + Z[-(K - 1), 2]) / 2
+
+fig, ax = plt.subplots(figsize=(16, 6))
+dendrogram(Z, ax=ax, no_labels=True, color_threshold=altura_corte, above_threshold_color="#999999")
+ax.axhline(altura_corte, color="red", ls="--", lw=1.5, label=f"corte em {altura_corte:.1f} -> k = {K}")
+ax.set(title=f"Dendrograma AGNES ({METODO}) cortado pela silhueta", ylabel="distância de fusão")
+ax.legend(); salvar("fig09_dendrograma_corte"); plt.show()
+""")
+
+code(r"""
+# Perfil de cada grupo: série média (z-score) e padrão semanal médio
+grupos = pd.Series(rot_final, index=clientes, name="grupo")
+paleta = sns.color_palette("tab10", n_colors=K)
+fig, axes = plt.subplots(1, 2, figsize=(16, 4.5), gridspec_kw={"width_ratios": [3, 1]})
+dias_semana = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+for g in range(1, K + 1):
+    membros = grupos[grupos == g].index
+    media_g = pd.Series(X[rot_final == g].mean(axis=0), index=df_d_sel.index)
+    axes[0].plot(media_g.rolling(7, center=True).mean(), color=paleta[g - 1], lw=1.5,
+                 label=f"grupo {g} (n={len(membros)})")
+    semanal = media_g.groupby(media_g.index.dayofweek).mean()
+    axes[1].plot(dias_semana, semanal.values, marker="o", color=paleta[g - 1])
+axes[0].set(title="Série média de cada grupo (z-score, média móvel de 7 dias)", ylabel="z")
+axes[1].set(title="Perfil semanal médio", ylabel="z")
+axes[0].legend(fontsize=8, ncol=2)
+plt.tight_layout(); salvar("fig10_perfis_grupos"); plt.show()
+
+grupos.value_counts().sort_index().to_frame("nº de clientes").T
+""")
+
+md(r"""
+**Leitura dos grupos (ward, k = 2):**
+
+- **Grupo 1 (maior):** consumo alto no **verão** (pico em julho/agosto) e pico semanal no **sábado**. É o perfil de comércio, restauração e turismo, que cresce nas férias e nos fins de semana.
+- **Grupo 2:** consumo alto no **inverno** e queda forte no **domingo**, com dias úteis estáveis. É o perfil de serviços e escritórios, com aquecimento elétrico no frio e fechamento no fim de semana.
+
+Os dois grupos são quase **espelhados** ao longo do ano, e por isso o corte em dois grupos tem a maior silhueta: a diferença entre "pico de verão" e "pico de inverno" domina a distância DTW entre séries anuais. Com k = 3 o terceiro grupo é pequeno e tem várias silhuetas negativas (gráfico 5.3), ou seja, não forma um perfil coeso.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
