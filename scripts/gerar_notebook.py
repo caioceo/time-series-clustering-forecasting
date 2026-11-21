@@ -91,6 +91,47 @@ SEED = 42
 np.random.seed(SEED)
 """)
 
+code(r"""
+# ---------------------------------------------------------------------------
+# Parâmetros globais do pipeline (alterar aqui, não no meio do código)
+# ---------------------------------------------------------------------------
+URL_BASE = "https://archive.ics.uci.edu/static/public/321/electricityloaddiagrams20112014.zip"
+DIR_RAW = Path("data/raw")
+DIR_PROC = Path("data/processed")
+ARQ_TXT = DIR_RAW / "LD2011_2014.txt"
+ARQ_ZIP = DIR_RAW / "electricity.zip"
+ARQ_CACHE = DIR_PROC / "ld2011_2014_bruto.pkl"
+
+# Pré-processamento
+PERIODO_INICIO = "2012-01-01"      # em 2011 muitos clientes ainda não estavam ligados
+PERIODO_FIM = "2014-12-31"
+MIN_ZEROS_FALHA = 96               # >= 1 dia (96 x 15 min) zerado = falha de medição, não consumo real
+LIMITE_INTERP_15MIN = 8            # interpola no máximo 2 h seguidas de lacuna
+MAX_FRAC_AUSENTE = 0.01            # cliente com > 1% de lacunas no período é descartado
+JANELA_ZNORM = 28                  # janela (dias) da normalização Z móvel
+
+# Etapa 1: AGNES + DTW
+RAIO_DTW = 7                       # banda de Sakoe-Chiba (dias): permite deslocar até 1 semana
+FAIXA_K = range(2, 11)
+
+# Etapa 2: Matrix Profile
+ANO_MP = "2014"
+
+# Etapa 3: ARIMA
+H_TESTE = 56                       # 8 semanas reservadas para teste
+SAZONALIDADE = 7                   # período semanal em dados diários
+
+DIR_IMG = Path("imagens")             # figuras usadas no relatório LaTeX
+DIR_PROC.mkdir(parents=True, exist_ok=True)
+DIR_IMG.mkdir(parents=True, exist_ok=True)
+
+
+def salvar(nome):
+    # Salva a figura atual em imagens/<nome>.png (nome=None não salva).
+    if nome:
+        plt.gcf().savefig(DIR_IMG / f"{nome}.png", dpi=200, bbox_inches="tight")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
