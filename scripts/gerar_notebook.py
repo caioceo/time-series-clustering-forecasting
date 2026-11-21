@@ -604,6 +604,73 @@ df_d = agregar(df_h, "D", min_count=24)
 print(f"Horária: {df_h.shape} ({df_h.index.freqstr}) | Diária: {df_d.shape} ({df_d.index.freqstr})")
 """)
 
+md("### 4.8 Recorte do período e seleção de clientes")
+
+code(r"""
+def selecionar_clientes(df: pd.DataFrame, inicio: str, fim: str, max_frac: float) -> list:
+    # Mantém clientes com no máximo `max_frac` de lacunas dentro do período de análise.
+    frac = df.loc[inicio:fim].isna().mean()
+    return frac[frac <= max_frac].index.tolist(), frac
+
+
+clientes, frac_ausente = selecionar_clientes(df_d, PERIODO_INICIO, PERIODO_FIM, MAX_FRAC_AUSENTE)
+print(f"Clientes selecionados: {len(clientes)} de {df_d.shape[1]}")
+print(f"Descartados: {df_d.shape[1] - len(clientes)} "
+      f"(entraram depois de {PERIODO_INICIO}, saíram antes de {PERIODO_FIM} ou têm falhas longas)")
+
+df_h_sel = df_h.loc[PERIODO_INICIO:PERIODO_FIM, clientes]
+df_d_sel = df_d.loc[PERIODO_INICIO:PERIODO_FIM, clientes]
+
+def preencher_sazonal(df: pd.DataFrame, periodo: int = 168, max_iter: int = 10) -> pd.DataFrame:
+    # Preenche lacunas longas com a média da mesma hora em até 2 semanas antes e 2 depois.
+    # Uma reta ligando dois dias distantes apagaria o ciclo diário; a média sazonal o preserva.
+    # Usar 4 vizinhos evita que, na borda da série, o preenchimento vire cópia de um único dia.
+    df = df.copy()
+    n_inicial = int(df.isna().sum().sum())
+    for _ in range(max_iter):              # repete para lacunas maiores que duas semanas
+        if not df.isna().any().any():
+            break
+        vizinhos = np.stack([df.shift(s).to_numpy() for s in (periodo, -periodo, 2 * periodo, -2 * periodo)])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)   # "mean of empty slice"
+            estimativa = np.nanmean(vizinhos, axis=0)
+        df = df.fillna(pd.DataFrame(estimativa, index=df.index, columns=df.columns))
+    df = df.interpolate(method="time", limit_direction="both")   # sobra residual nas bordas
+    print(f"Valores horários preenchidos: {n_inicial:,}")
+    return df
+
+
+# Lacunas residuais (<= 1% do período) dos clientes mantidos.
+# Guardamos onde houve preenchimento: o Matrix Profile (Etapa 2) deve usar só dados medidos.
+preenchido_h = df_h_sel.isna()
+df_h_sel = preencher_sazonal(df_h_sel)
+df_d_sel = df_h_sel.resample("D").sum()
+
+# Clientes com consumo constante não têm formato a comparar (desvio zero quebra a normalização Z)
+constantes = df_d_sel.columns[df_d_sel.std() == 0]
+df_d_sel = df_d_sel.drop(columns=constantes)
+df_h_sel = df_h_sel.drop(columns=constantes)
+clientes = df_d_sel.columns.tolist()
+
+assert df_d_sel.isna().sum().sum() == 0 and df_h_sel.isna().sum().sum() == 0
+assert df_d_sel.index.freqstr == "D" and df_h_sel.index.freqstr == "h"
+print(f"Base final diária: {df_d_sel.shape}, horária: {df_h_sel.shape}, sem NaN e com frequência regular.")
+""")
+
+code(r"""
+# Salva a base tratada para reuso (relatório, outros notebooks)
+df_d_sel.to_csv(DIR_PROC / "consumo_diario_kwh.csv.gz")
+df_h_sel.to_pickle(DIR_PROC / "consumo_horario_kwh.pkl")
+
+resumo_tratamento = pd.DataFrame({
+    "etapa": ["Base bruta", "Após recorte 2012-2014 e seleção", "Série diária final", "Série horária final"],
+    "linhas": [len(df_raw), len(df_d_sel), len(df_d_sel), len(df_h_sel)],
+    "clientes": [df_raw.shape[1], len(clientes), len(clientes), len(clientes)],
+    "frequência": ["15 min", "diária", "diária", "horária"],
+})
+resumo_tratamento
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
