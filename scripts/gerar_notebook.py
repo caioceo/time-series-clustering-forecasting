@@ -283,6 +283,44 @@ md(r"""
 Há milhares de cliente-dias copiados, concentrados no fim de 2014 (em **26/12/2014** quase todos os clientes repetem o dia 19/12). São valores **imputados pela fonte**, não medidos. Se ficarem, distorcem as análises: o Matrix Profile encontra um "motif" de distância zero que é só a cópia, e o ARIMA aprende uma repetição artificial. Na seção 4.5 eles viram `NaN` e são preenchidos de forma controlada.
 """)
 
+md("### 3.3 Regularidade do índice temporal")
+
+code(r"""
+passos = df_raw.index.to_series().diff().value_counts()
+print("Intervalos entre registros consecutivos:")
+print(passos.to_string())
+
+idx_esperado = pd.date_range(df_raw.index.min(), df_raw.index.max(), freq="15min")
+faltantes = idx_esperado.difference(df_raw.index)
+print(f"\nRegistros esperados: {len(idx_esperado):,} | presentes: {len(df_raw):,} | faltando: {len(faltantes)}")
+print("Índice monotônico crescente:", df_raw.index.is_monotonic_increasing)
+""")
+
+md("### 3.4 Zeros: clientes que entram depois e falhas de medição")
+
+code(r"""
+# Primeiro instante com consumo > 0 para cada cliente
+primeiro_nz = df_raw.ne(0).idxmax()
+frac_zeros = df_raw.eq(0).mean()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+primeiro_nz.dt.to_period("M").value_counts().sort_index().plot(kind="bar", ax=axes[0], color="#4C72B0", width=0.9)
+axes[0].set(title="Mês da primeira medição > 0 por cliente", xlabel="", ylabel="nº de clientes")
+axes[0].tick_params(axis="x", labelsize=7)
+for i, lbl in enumerate(axes[0].get_xticklabels()):
+    lbl.set_visible(i % 3 == 0)
+sns.histplot(frac_zeros, bins=50, ax=axes[1], color="#C44E52")
+axes[1].set(title="Fração de zeros por cliente (2011-2014)", xlabel="fração de registros = 0", ylabel="nº de clientes")
+plt.tight_layout(); plt.show()
+
+print(f"Clientes que só começam a medir a partir de 01/01/2012: {(primeiro_nz >= '2012-01-01').sum()}")
+print(f"Clientes com mais de 50% de zeros: {(frac_zeros > 0.5).sum()}")
+""")
+
+md(r"""
+A entrada dos clientes acontece em duas levas: cerca de 160 já medem em **janeiro/2011** e outros ~160 só começam em **janeiro/2012**; o restante entra aos poucos até 2014. Os zeros anteriores à entrada não são consumo zero: são **dados ausentes** e precisam virar `NaN`. Por isso o recorte de análise começa em 2012.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
