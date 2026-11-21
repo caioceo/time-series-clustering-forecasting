@@ -1120,6 +1120,66 @@ md(r"""
 Ou seja, a normalização Z por subsequência faz o MP responder a "o padrão é diferente?" e não a "o nível é diferente?". Numa base em que o nível varia com a estação (inverno × verão) e com o tamanho do cliente, essa é a pergunta certa.
 """)
 
+# =============================================================================
+# 7. Etapa 3
+# =============================================================================
+md(r"""
+## 7. Etapa 3: Modelagem preditiva ARIMA
+
+Série: consumo **diário** (kWh/dia) do cliente representativo, 2012-2014. As últimas `H_TESTE` = 56 observações (8 semanas) ficam reservadas como teste e não entram em nenhuma decisão de modelagem (ACF, ADF, escolha de ordem).
+""")
+
+md("### 7.1 Série, tendência e sazonalidade")
+
+code(r"""
+y = df_d_sel[REPRESENTANTE].copy()
+y.name = "kWh/dia"
+y_treino, y_teste = y.iloc[:-H_TESTE], y.iloc[-H_TESTE:]
+print(f"Treino: {y_treino.index.min():%d/%m/%Y} a {y_treino.index.max():%d/%m/%Y} ({len(y_treino)} dias)")
+print(f"Teste:  {y_teste.index.min():%d/%m/%Y} a {y_teste.index.max():%d/%m/%Y} ({len(y_teste)} dias)")
+
+fig, ax = plt.subplots(figsize=(14, 4))
+ax.plot(y_treino, lw=0.7, label="treino")
+ax.plot(y_teste, lw=0.7, color="#C44E52", label="teste")
+ax.plot(y.rolling(30, center=True).mean(), lw=2, color="black", label="média móvel 30 dias")
+ax.plot(y.rolling(30, center=True).std(), lw=1.2, ls="--", color="#8172B2", label="desvio móvel 30 dias")
+ax.set(title=f"{REPRESENTANTE}: consumo diário", ylabel="kWh/dia")
+ax.legend(ncol=4); plt.show()
+""")
+
+code(r"""
+stl = STL(y_treino, period=SAZONALIDADE, robust=True).fit()
+fig = stl.plot()
+fig.set_size_inches(14, 8)
+fig.suptitle("Decomposição STL (período semanal)", y=1.01)
+plt.tight_layout(); salvar("fig15_stl"); plt.show()
+
+forca_saz = max(0, 1 - stl.resid.var() / (stl.seasonal + stl.resid).var())
+forca_tend = max(0, 1 - stl.resid.var() / (stl.trend + stl.resid).var())
+print(f"Força da sazonalidade semanal: {forca_saz:.2f} | força da tendência: {forca_tend:.2f}  (0 = ausente, 1 = dominante)")
+""")
+
+md("### 7.2 ACF e PACF da série original")
+
+code(r"""
+def plot_acf_pacf(serie, titulo, lags=56, nome=None):
+    fig, axes = plt.subplots(1, 2, figsize=(14, 3.8))
+    plot_acf(serie, lags=lags, ax=axes[0], zero=False)
+    plot_pacf(serie, lags=lags, ax=axes[1], zero=False, method="ywm")
+    axes[0].set_title(f"ACF: {titulo}"); axes[1].set_title(f"PACF: {titulo}")
+    for ax in axes:
+        for k in range(SAZONALIDADE, lags + 1, SAZONALIDADE):
+            ax.axvline(k, color="#C44E52", lw=0.6, ls=":")
+    plt.tight_layout(); salvar(nome); plt.show()
+
+
+plot_acf_pacf(y_treino, "série original", nome="fig16a_acf_pacf_original")
+""")
+
+md(r"""
+ACF com decaimento **lento** e picos a cada **7 dias** (linhas vermelhas pontilhadas): sinal de não estacionariedade (nível que muda ao longo do tempo) e de sazonalidade semanal.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
