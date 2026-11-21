@@ -578,6 +578,32 @@ df = tratar_zeros(df, MIN_ZEROS_FALHA)
 print(f"\nFração de NaN na base após o tratamento: {df.isna().mean().mean():.1%}")
 """)
 
+md(r"""
+### 4.7 Interpolação de lacunas curtas e agregação
+
+- **Interpolação temporal** só para lacunas de até 2 h (`LIMITE_INTERP_15MIN` = 8 registros) e apenas **entre** valores válidos (`limit_area="inside"`). Lacunas maiores continuam `NaN`; inventar dias inteiros de consumo distorceria o agrupamento e o ARIMA.
+- **Agregação horária** por soma de energia (kWh/h), exigindo os 4 registros da hora (`min_count=4`). É a resolução usada no Matrix Profile.
+- **Agregação diária** (kWh/dia), exigindo as 24 horas. É a resolução do agrupamento e do ARIMA: reduz o ruído e deixa as séries curtas o suficiente para calcular DTW entre centenas de clientes.
+""")
+
+code(r"""
+def interpolar_lacunas_curtas(df: pd.DataFrame, limite: int) -> pd.DataFrame:
+    antes = int(df.isna().sum().sum())
+    df = df.interpolate(method="time", limit=limite, limit_area="inside")
+    print(f"Valores interpolados: {antes - int(df.isna().sum().sum()):,}")
+    return df
+
+
+def agregar(df: pd.DataFrame, freq: str, min_count: int) -> pd.DataFrame:
+    return df.resample(freq).sum(min_count=min_count)
+
+
+df = interpolar_lacunas_curtas(df, LIMITE_INTERP_15MIN)
+df_h = agregar(df, "h", min_count=4)
+df_d = agregar(df_h, "D", min_count=24)
+print(f"Horária: {df_h.shape} ({df_h.index.freqstr}) | Diária: {df_d.shape} ({df_d.index.freqstr})")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
