@@ -43,6 +43,54 @@ Pipeline do notebook:
 O notebook roda de ponta a ponta (`Kernel > Restart & Run All`). Na primeira execução ele baixa a base (~260 MB).
 """)
 
+# =============================================================================
+# 1. Bibliotecas
+# =============================================================================
+md(r"""
+## 1. Carregamento das bibliotecas e configuração
+
+- **pandas / numpy**: manipulação das séries.
+- **matplotlib / seaborn**: gráficos.
+- **tslearn**: matriz de distâncias DTW (implementação em numba, com banda de Sakoe-Chiba).
+- **scipy / scikit-learn**: AGNES (`linkage`), dendrograma e coeficiente de silhueta.
+- **stumpy**: Matrix Profile.
+- **statsmodels**: ACF/PACF, teste ADF, ARIMA e testes de resíduos.
+""")
+
+code(r"""
+import time
+import urllib.request
+import warnings
+import zipfile
+from itertools import product
+from pathlib import Path
+
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import stumpy
+from scipy.cluster.hierarchy import cophenet, dendrogram, fcluster, linkage
+from scipy.spatial.distance import squareform
+from sklearn.metrics import silhouette_samples, silhouette_score
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+from statsmodels.stats.diagnostic import acorr_ljungbox
+from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.tsa.seasonal import STL
+from statsmodels.tsa.stattools import acf, adfuller
+from tslearn.metrics import cdist_dtw
+
+warnings.filterwarnings("ignore")
+pd.set_option("display.width", 140)
+pd.set_option("display.max_columns", 20)
+sns.set_theme(style="whitegrid", context="notebook")
+plt.rcParams.update({"figure.figsize": (14, 4), "figure.dpi": 100, "axes.titleweight": "bold"})
+
+SEED = 42
+np.random.seed(SEED)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
