@@ -1277,6 +1277,40 @@ modelo = ajustar(y_treino, ORDEM_SARIMA, ORDEM_SAZ)
 print(modelo.summary())
 """)
 
+md(r"""
+### 7.6 Diagnóstico dos resíduos
+
+Um bom modelo deixa como resíduo apenas **ruído branco**: média zero, variância constante e **sem autocorrelação**. Se sobrar autocorrelação, há estrutura que o modelo não capturou.
+
+- **Ljung-Box**: $H_0$ = resíduos não autocorrelacionados até o lag *h*. Queremos p-valor > 0,05.
+- **Jarque-Bera** (no `summary`): normalidade. Afeta a validade dos intervalos de confiança, não das previsões pontuais.
+- **Gráficos**: resíduos no tempo, histograma vs. normal, Q-Q plot e correlograma.
+""")
+
+code(r"""
+# Descarta os primeiros d + D*s resíduos, que são artefatos da inicialização das diferenças
+corte_ini = ORDEM_SARIMA[1] + ORDEM_SAZ[1] * ORDEM_SAZ[3]
+residuos = modelo.resid.iloc[corte_ini:]
+
+fig = modelo.plot_diagnostics(figsize=(14, 8), lags=28)
+plt.suptitle(f"Diagnóstico dos resíduos: SARIMA{ORDEM_SARIMA}{ORDEM_SAZ}", y=1.0)
+plt.tight_layout(); salvar("fig17_residuos"); plt.show()
+
+lb = acorr_ljungbox(residuos, lags=[7, 14, 21, 28], return_df=True)
+lb["ruído branco (5%)"] = np.where(lb["lb_pvalue"] > 0.05, "sim", "não")
+print(f"Média dos resíduos: {residuos.mean():.2f} kWh (desvio {residuos.std():.2f})")
+lb.round(4)
+""")
+
+code(r"""
+# Mesmo diagnóstico para o ARIMA não sazonal, para mostrar o que falta nele
+res_arima = modelo_arima.resid.iloc[ORDEM_ARIMA[1]:]
+lb_arima = acorr_ljungbox(res_arima, lags=[7, 14, 21, 28], return_df=True)
+lb_arima["ruído branco (5%)"] = np.where(lb_arima["lb_pvalue"] > 0.05, "sim", "não")
+print(f"Ljung-Box dos resíduos do ARIMA{ORDEM_ARIMA} (sem termo sazonal):")
+lb_arima.round(4)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
