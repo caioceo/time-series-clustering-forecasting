@@ -1046,6 +1046,80 @@ plot_sobreposicao([idx_discord, idx_vizinho_d], ["#C44E52", "#4C72B0"],
                   ["discord", "vizinho mais próximo"], "Discord", nome="fig13b_discord_sobreposicao")
 """)
 
+md(r"""
+### 6.5 Papel da normalização Z na eliminação de falsos positivos
+
+O `stumpy.stump` z-normaliza **cada subsequência** antes de calcular a distância: subtrai a média e divide pelo desvio daquela janela de *m* pontos (a normalização com janela da seção 4.9, com $w = m$). A comparação passa a ser só de **formato**.
+
+Sem isso (distância Euclidiana pura, `stumpy.aamp`), um dia com o mesmo formato de sempre, mas consumo 50% maior por causa do frio, fica longe de todos os outros e vira "anomalia". É um **falso positivo**: o comportamento é normal, só a escala mudou.
+
+Experimento controlado: pegamos um dia comum da série, multiplicamos por 1,8 (mesmo formato, outra escala) e comparamos os dois Matrix Profiles.
+""")
+
+code(r"""
+# Dia "comum": o motif encontrado acima, alinhado ao início do dia
+dia_teste = inicio_sub[idx_motif].normalize()
+pos = serie_h.index.get_loc(dia_teste)
+FATOR = 1.8
+T_escala = T.copy()
+T_escala[pos: pos + m] *= FATOR
+
+def perfil_finito(mp_array):
+    p = mp_array[:, 0].astype(float)
+    p[~np.isfinite(p)] = np.nan
+    return p
+
+
+mp_z = perfil_finito(stumpy.stump(T_escala, m))      # com normalização Z
+mp_raw = perfil_finito(stumpy.aamp(T_escala, m))     # sem normalização (Euclidiana)
+
+
+def ranking(perfil, i):
+    # Posição do índice i no ranking decrescente do Matrix Profile (1 = maior anomalia)
+    return int(np.nansum(perfil > perfil[i])) + 1
+
+
+print(f"Dia alterado: {dia_teste:%a %d/%m/%Y}, multiplicado por {FATOR}")
+print(f"  MP z-normalizado: posição {ranking(mp_z, pos):>5} de {len(mp_z)} no ranking de anomalias")
+print(f"  MP sem normalizar: posição {ranking(mp_raw, pos):>5} de {len(mp_raw)} no ranking de anomalias")
+
+fig, axes = plt.subplots(3, 1, figsize=(14, 8), sharex=True)
+axes[0].plot(serie_h.index, T_escala, lw=0.4, color="#999999")
+axes[0].plot(serie_h.index[pos: pos + m], T_escala[pos: pos + m], color="#C44E52", lw=2,
+             label=f"dia multiplicado por {FATOR}")
+axes[0].legend(); axes[0].set(title="Série com uma alteração apenas de escala", ylabel="kWh")
+axes[1].plot(inicio_sub, mp_z, lw=0.6, color="#4C72B0")
+axes[1].axvline(dia_teste, color="#C44E52", ls="--")
+axes[1].set(title="Matrix Profile z-normalizado (stumpy.stump): a janela do dia escalado é normal; "
+                  "só as janelas que cruzam o degrau da meia-noite sobem", ylabel="distância")
+axes[2].plot(inicio_sub, mp_raw, lw=0.6, color="#DD8452")
+axes[2].axvline(dia_teste, color="#C44E52", ls="--")
+axes[2].set(title="Matrix Profile sem normalização (stumpy.aamp): falso positivo de escala", ylabel="distância")
+plt.tight_layout(); salvar("fig14_znorm_experimento"); plt.show()
+""")
+
+code(r"""
+# Na série original (sem alteração), onde caem os discords de cada versão?
+mp_raw_orig = perfil_finito(stumpy.aamp(T, m))
+i_raw = int(np.nanargmax(mp_raw_orig))
+nivel_medio = lambda i: np.nanmean(T[i: i + m])
+print(f"Discord z-normalizado:   {inicio_sub[idx_discord]:%a %d/%m/%Y %Hh} | consumo médio da janela = "
+      f"{nivel_medio(idx_discord):.1f} kWh/h")
+print(f"Discord sem normalizar:  {inicio_sub[i_raw]:%a %d/%m/%Y %Hh} | consumo médio da janela = "
+      f"{nivel_medio(i_raw):.1f} kWh/h")
+print(f"Consumo médio horário do ano: {np.nanmean(T):.1f} kWh/h")
+""")
+
+md(r"""
+**Leitura do experimento**
+
+- **Sem normalização** (`aamp`), o dia multiplicado vira um dos maiores picos do perfil. Na série original, o discord "sem Z" é 24/12 às 13h, escolhido só porque o consumo daquela janela é baixo. Em ambos os casos o MP aponta **escala**, não comportamento: falsos positivos.
+- **Com normalização Z** (`stump`), a janela que coincide com o dia escalado fica entre as **menos** anômalas do ano: o formato é idêntico ao de outros dias úteis. O que sobe são apenas as janelas que **cruzam a meia-noite**, onde a multiplicação criou um degrau artificial. O degrau é uma mudança real de formato, e o MP z-normalizado acerta ao apontá-lo.
+- Os picos de 01/01 e da semana do Natal aparecem nos dois perfis, porque ali o **formato** do dia muda (sem a rampa de dia útil). São as anomalias verdadeiras.
+
+Ou seja, a normalização Z por subsequência faz o MP responder a "o padrão é diferente?" e não a "o nível é diferente?". Numa base em que o nível varia com a estação (inverno × verão) e com o tamanho do cliente, essa é a pergunta certa.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
