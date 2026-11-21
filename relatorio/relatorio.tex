@@ -69,4 +69,30 @@ O pipeline tem quatro partes: (i) preparação e regularização das séries; (i
 
 \textbf{Modelos ARIMA.} A metodologia de Box-Jenkins \cite{box2015} modela uma série estacionária como combinação de termos autorregressivos (AR) e de médias móveis (MA), após $d$ diferenciações; a versão sazonal SARIMA acrescenta termos e diferenças no período $s$. A estacionariedade é verificada pelo teste de Dickey-Fuller Aumentado \cite{dickey1979}, a ordem é escolhida pelo AIC \cite{akaike1974}, e a adequação do modelo pelo teste de Ljung-Box \cite{ljung1978} sobre os resíduos. A decomposição STL \cite{cleveland1990} auxilia a visualizar tendência e sazonalidade.
 
+\section{Metodologia}
+
+\subsection{Fonte e Variáveis}
+
+A base \cite{trindade2015} tem $140.256$ linhas e $371$ colunas. A primeira coluna é o \textbf{timestamp} (passo de $15$ min, de 01/01/2011 00:15 a 01/01/2015 00:00), que marca o \textbf{fim} do intervalo medido. As colunas \texttt{MT\_001} a \texttt{MT\_370} são a \textbf{potência média} de cada cliente no intervalo, em kW; a energia do intervalo em kWh é o valor dividido por $4$. A documentação informa três particularidades: clientes criados depois de 2011 aparecem com zero antes da entrada; no último domingo de março (dia de $23$ h) a hora entre 1h e 2h vem zerada; e no último domingo de outubro (dia de $25$ h) essa hora soma duas horas de consumo.
+
+\subsection{Análise Exploratória}
+
+A base não tem valores \texttt{NaN}, timestamps duplicados nem linhas repetidas, e o índice é perfeitamente regular ($140.255$ intervalos de $15$ min). Esses testes globais, porém, escondem quatro tipos de problema:
+\begin{itemize}
+  \item \textbf{Zeros que significam ausência}: $158$ clientes medem desde janeiro de 2011, $161$ só começam em janeiro de 2012 e o restante entra aos poucos até 2014. Os zeros anteriores à entrada não são consumo.
+  \item \textbf{Falhas de medição}: sequências de zeros de um dia ou mais no meio da série.
+  \item \textbf{Horário de verão}: o consumo total da rede entre 1h e 2h cai para $\approx 0{,}30$ vez a média das horas vizinhas em março e sobe para $\approx 1{,}45$ vez em outubro (2012--2014), conforme a Figura~\ref{fig:eda} (base).
+  \item \textbf{Dias copiados}: comparando cada dia de cada cliente (96 medições) com o dia anterior e com o mesmo dia da semana anterior, encontramos $3.062$ cliente-dias \textbf{idênticos} em $241$ clientes. Com medidas contínuas e várias casas decimais, a coincidência de 96 valores por acaso é implausível: trata-se de imputação feita pela própria fonte. Em 26/12/2014, $190$ clientes repetem exatamente o dia 19/12 (Figura~\ref{fig:eda}, topo).
+\end{itemize}
+
+O consumo médio por cliente varia de $0{,}8$ kW a $37.608$ kW (mediana $106{,}7$ kW), o que exige normalização para comparar formatos. O mapa de calor hora $\times$ dia da semana confirma o ciclo diário (vale de madrugada, picos de manhã e à noite) e o consumo menor no domingo.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig01_dias_copiados.png}\\[3pt]
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig02_horario_verao.png}
+  \caption{Topo: número de clientes com o dia copiado de outro dia, por data. Base: consumo total da rede nas primeiras horas dos dias de mudança de horário (buraco em março, pico em outubro).}
+  \label{fig:eda}
+\end{figure}
+
 \end{document}
