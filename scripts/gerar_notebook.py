@@ -894,6 +894,24 @@ md(r"""
 Os dois grupos são quase **espelhados** ao longo do ano, e por isso o corte em dois grupos tem a maior silhueta: a diferença entre "pico de verão" e "pico de inverno" domina a distância DTW entre séries anuais. Com k = 3 o terceiro grupo é pequeno e tem várias silhuetas negativas (gráfico 5.3), ou seja, não forma um perfil coeso.
 """)
 
+md(r"""
+### 5.5 Como a silhueta define o ponto de corte do dendrograma
+
+O dendrograma mostra **todas** as partições possíveis, de *n* grupos até 1, mas não diz onde cortar. Escolher "o maior salto vertical" a olho é subjetivo e depende da escala do gráfico.
+
+A silhueta transforma essa escolha num critério numérico:
+
+1. **Cada altura de corte equivale a um *k***. Cortar o dendrograma numa altura *h* gera um número de grupos; percorrer *k* = 2…10 é percorrer as alturas de corte possíveis.
+2. **Para cada *k* calculamos coesão e separação reais**, sobre a matriz DTW original e não sobre as alturas do dendrograma. A silhueta média resume o quanto os grupos daquele corte são compactos e afastados entre si.
+3. **O corte escolhido é o *k* de maior silhueta média**, com uma restrição de bom senso: grupos de 1–2 séries são outliers isolados, não perfis, e inflam artificialmente a silhueta.
+4. **O gráfico detalhado mostra o que a média esconde**:
+   - faixas que não chegam à linha vermelha indicam grupos fracos;
+   - faixas muito desiguais indicam um grupo que engoliu os outros;
+   - barras **negativas** indicam séries mais próximas de outro grupo do que do próprio: alocação ambígua ou ruído. Se um *k* maior zera os negativos sem derrubar a média, ele é preferível.
+
+Na prática: a curva de silhueta aponta o candidato, o gráfico detalhado valida esse candidato, e a linha vermelha no dendrograma (5.4) mostra a altura correspondente.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
