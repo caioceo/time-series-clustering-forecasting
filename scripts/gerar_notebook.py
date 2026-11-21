@@ -229,6 +229,60 @@ md(r"""
 O consumo médio varia em várias ordens de grandeza entre clientes (residências pequenas até indústrias). Para comparar **formatos** de curva no agrupamento, as séries precisarão ser normalizadas (seção 4.9); sem isso a distância seria dominada pela escala.
 """)
 
+md("### 3.2 Valores ausentes e duplicatas")
+
+code(r"""
+n_ausentes = int(df_raw.isna().sum().sum())
+n_ts_duplicados = int(df_raw.index.duplicated().sum())
+n_linhas_duplicadas = int(df_raw.duplicated().sum())
+
+print(f"Valores ausentes (NaN):          {n_ausentes}")
+print(f"Timestamps duplicados:           {n_ts_duplicados}")
+print(f"Linhas com valores idênticos:    {n_linhas_duplicadas}")
+""")
+
+md(r"""
+- Não há `NaN` explícito, mas isso não quer dizer que não haja ausência: a base registra "sem dado" como **zero** (ver 3.4).
+- Não há timestamps repetidos.
+- Também não há linhas inteiras repetidas.
+
+Esses testes olham a base inteira de uma vez. Uma duplicata pode estar escondida **dentro de cada cliente**: um dia inteiro (96 medições) idêntico ao dia anterior ou ao mesmo dia da semana anterior. Com medições contínuas em kW e 4 casas decimais, a chance de 96 valores coincidirem por acaso é nula. Isso indica que a distribuidora preencheu falhas copiando dias.
+""")
+
+code(r"""
+def detectar_dias_copiados(df: pd.DataFrame, defasagens=(1, 7)) -> np.ndarray:
+    # Matriz (dias x clientes) com True onde o dia inteiro (96 registros) é idêntico ao dia `lag` antes.
+    # Exige consumo > 0 para não contar dias zerados (clientes ainda inativos).
+    # Supõe que o df começa à meia-noite e tem dias completos de 96 registros.
+    n_dias = len(df) // 96
+    v = df.to_numpy()[: n_dias * 96].reshape(n_dias, 96, df.shape[1])
+    copiado = np.zeros((n_dias, df.shape[1]), dtype=bool)
+    for lag in defasagens:
+        igual = np.all(v[lag:] == v[:-lag], axis=1) & (np.nansum(v[lag:], axis=1) > 0)
+        copiado[lag:] |= igual
+    return copiado
+
+
+# Para a EDA, alinhamos os dias deslocando o timestamp em 15 min (detalhes em 4.2)
+bruto_alinhado = df_raw.set_axis(df_raw.index - pd.Timedelta(minutes=15))
+copias = detectar_dias_copiados(bruto_alinhado)
+dias_eda = pd.date_range(bruto_alinhado.index[0].normalize(), periods=copias.shape[0], freq="D")
+copias_por_dia = pd.Series(copias.sum(axis=1), index=dias_eda)
+
+print(f"Cliente-dias copiados: {copias.sum():,} | clientes afetados: {(copias.sum(axis=0) > 0).sum()}")
+print("Datas com mais cópias:")
+print(copias_por_dia.sort_values(ascending=False).head(5).to_string())
+
+fig, ax = plt.subplots(figsize=(14, 3))
+ax.bar(copias_por_dia.index, copias_por_dia.values, width=1.5, color="#C44E52")
+ax.set(title="Nº de clientes com o dia copiado de outro dia, por data", ylabel="clientes")
+salvar("fig01_dias_copiados"); plt.show()
+""")
+
+md(r"""
+Há milhares de cliente-dias copiados, concentrados no fim de 2014 (em **26/12/2014** quase todos os clientes repetem o dia 19/12). São valores **imputados pela fonte**, não medidos. Se ficarem, distorcem as análises: o Matrix Profile encontra um "motif" de distância zero que é só a cópia, e o ARIMA aprende uma repetição artificial. Na seção 4.5 eles viram `NaN` e são preenchidos de forma controlada.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
