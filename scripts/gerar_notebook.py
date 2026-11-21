@@ -762,6 +762,57 @@ for ax, (metodo, Z) in zip(axes, ligacoes.items()):
 plt.tight_layout(); salvar("fig06_dendrogramas"); plt.show()
 """)
 
+md(r"""
+### 5.2 Coeficiente de silhueta para vários *k*
+
+Para cada série $i$ no grupo $A$:
+
+$$s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}$$
+
+- $a(i)$: distância DTW média de $i$ aos outros membros de $A$ (coesão);
+- $b(i)$: menor distância média de $i$ a outro grupo (separação).
+
+$s(i) \approx 1$: série bem encaixada; $s(i) \approx 0$: série na fronteira entre dois grupos; $s(i) < 0$: série mais parecida com outro grupo do que com o seu (mal alocada ou ruído). O coeficiente do agrupamento é a média dos $s(i)$.
+
+Cortamos o dendrograma em cada $k$ de 2 a 10 com `fcluster(..., criterion="maxclust")` e calculamos a silhueta **sobre a própria matriz DTW** (`metric="precomputed"`).
+""")
+
+code(r"""
+linhas = []
+rotulos = {}
+for metodo, Z in ligacoes.items():
+    for k in FAIXA_K:
+        rot = fcluster(Z, t=k, criterion="maxclust")
+        s = silhouette_samples(D_dtw, rot, metric="precomputed")
+        rotulos[(metodo, k)] = rot
+        tamanhos = np.bincount(rot)[1:]
+        linhas.append({
+            "ligação": metodo, "k": k, "silhueta média": s.mean(),
+            "nº s(i) < 0": int((s < 0).sum()), "% s(i) < 0": (s < 0).mean() * 100,
+            "menor grupo": int(tamanhos.min()), "maior grupo": int(tamanhos.max()),
+        })
+tabela_sil = pd.DataFrame(linhas)
+
+fig, ax = plt.subplots(figsize=(10, 4))
+for metodo, cor in [("average", "#4C72B0"), ("ward", "#C44E52")]:
+    t = tabela_sil[tabela_sil["ligação"] == metodo]
+    ax.plot(t["k"], t["silhueta média"], marker="o", lw=2, color=cor, label=metodo)
+ax.set(title="Silhueta média por número de grupos", xlabel="k", ylabel="silhueta média", xticks=list(FAIXA_K))
+ax.legend(); salvar("fig07_silhueta_por_k"); plt.show()
+
+tabela_sil.round(3)
+""")
+
+code(r"""
+# Escolha objetiva: maior silhueta média, exigindo grupos com pelo menos 3 séries
+# (um "grupo" de 1 ou 2 clientes isolados é outlier, não um perfil de consumo).
+candidatos = tabela_sil[tabela_sil["menor grupo"] >= 3]
+melhor = candidatos.loc[candidatos["silhueta média"].idxmax()]
+METODO, K = melhor["ligação"], int(melhor["k"])
+print(f"Escolha: ligação = {METODO}, k = {K}, silhueta média = {melhor['silhueta média']:.3f}, "
+      f"{int(melhor['nº s(i) < 0'])} séries com s(i) < 0")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
