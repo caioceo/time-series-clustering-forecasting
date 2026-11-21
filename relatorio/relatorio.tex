@@ -204,4 +204,54 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
   \label{fig:znorm}
 \end{figure}
 
+\subsection{Modelagem ARIMA}
+
+\textbf{Tendência e sazonalidade.} A série diária do \texttt{MT\_301} mostra nível maior no verão, queda no fim de 2014 e oscilação semanal. Na decomposição STL ($s = 7$), a força da tendência é $0{,}84$ e a da sazonalidade semanal é $0{,}30$. A ACF original (Figura~\ref{fig:acf}, topo) decai lentamente, com picos nos múltiplos de $7$, e a PACF tem um pico dominante no lag $1$ ($0{,}86$).
+
+\textbf{Estacionariedade.} O ADF não rejeita a raiz unitária na série original (estatística $-1{,}93$, $p = 0{,}318$). Com $d = 1$ o teste já rejeita ($-9{,}23$, $p < 0{,}001$), mas a ACF ainda mostra picos nos lags $7, 14, 21\dots$. Por isso aplicamos também a diferença sazonal $D = 1$ com $s = 7$ ($-13{,}18$, $p < 0{,}001$). Na série duplamente diferenciada (Figura~\ref{fig:acf}, base), sobram poucos lags significativos (1, 2, 7 e 14), compatíveis com ordens baixas em AR/MA e com termos sazonais de ordem 1.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig16a_acf_pacf_original.png}\\[3pt]
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig16c_acf_pacf_d1_s7.png}
+  \caption{ACF e PACF da série original (topo) e após $d = 1$ e $D = 1$, $s = 7$ (base). As linhas pontilhadas marcam múltiplos de 7 dias.}
+  \label{fig:acf}
+\end{figure}
+
+\textbf{Modelo ajustado.} O melhor modelo pelo AIC foi o \textbf{SARIMA$(2,1,2)(1,1,1)_7$} (AIC $= 12.798{,}0$), bem abaixo do melhor ARIMA não sazonal, o $(2,1,1)$ (AIC $= 13.130{,}3$). Os coeficientes AR e MA não sazonais e o AR sazonal são significativos ($p < 0{,}01$). O MA sazonal estimado ficou em $\Theta_1 = -1{,}00$, no limite da invertibilidade: a diferença sazonal e o MA sazonal praticamente se cancelam, o que indica que o padrão semanal é quase determinístico. O modelo segue utilizável para previsão, mas uma especificação com variáveis indicadoras de dia da semana seria uma alternativa equivalente.
+
+\textbf{Diagnóstico dos resíduos.} Os resíduos do SARIMA têm média $-6{,}7$ kWh (desvio $119$ kWh) e \textbf{não apresentam autocorrelação}: o Ljung-Box não rejeita $H_0$ em nenhum lag testado ($p = 0{,}31$; $0{,}67$; $0{,}84$; $0{,}80$ para $h = 7, 14, 21, 28$). Ou seja, o modelo capturou a estrutura de dependência da série. Já o ARIMA$(2,1,1)$ falha em todos os lags ($p < 0{,}001$), confirmando que o termo sazonal é necessário. Os resíduos, porém, não são normais (Jarque-Bera $p < 0{,}01$, curtose $\approx 21$) e têm variância não constante ($H = 1{,}45$). As caudas pesadas vêm de feriados, choques grandes e raros que o modelo não tem como antecipar (Figura~\ref{fig:residuos}). Por isso os intervalos de confiança devem ser lidos como aproximados.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig17_residuos.png}
+  \caption{Diagnóstico dos resíduos do SARIMA$(2,1,2)(1,1,1)_7$: série padronizada, histograma, Q-Q plot e correlograma.}
+  \label{fig:residuos}
+\end{figure}
+
+\textbf{Previsão e teste.} A Tabela~\ref{tab:previsao} e a Figura~\ref{fig:previsao} comparam as previsões das $8$ semanas de teste. O SARIMA tem o menor erro (MAPE $5{,}15\%$) e reproduz a oscilação semanal, enquanto o ARIMA não sazonal prevê uma linha praticamente constante. O intervalo de $95\%$ cobriu $98\%$ dos dias. O único ponto fora é o \textbf{dia de Natal}, que concentra a maior parte do erro. A vantagem sobre o ingênuo sazonal é modesta, o que é esperado num horizonte curto em que o padrão semanal se mantém. Reajustado com a série completa, o modelo projeta os 30 dias seguintes a 2014 com a mesma estrutura semanal.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Erros de previsão na base de teste (56 dias, kWh/dia).}
+  \label{tab:previsao}
+  \footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Modelo} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE} \\
+    \midrule
+    SARIMA$(2,1,2)(1,1,1)_7$ & $\mathbf{106{,}8}$ & $\mathbf{187{,}7}$ & $\mathbf{5{,}15\%}$ \\
+    ARIMA$(2,1,1)$ & $124{,}8$ & $207{,}4$ & $5{,}96\%$ \\
+    Ingênuo sazonal & $112{,}9$ & $204{,}6$ & $5{,}42\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig18_previsao_teste.png}
+  \caption{Previsão do SARIMA com IC 95\% e do ARIMA não sazonal frente à base de teste reservada.}
+  \label{fig:previsao}
+\end{figure}
+
 \end{document}
