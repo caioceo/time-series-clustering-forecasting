@@ -1230,6 +1230,53 @@ plot_acf_pacf(y_d1, "d = 1", nome="fig16b_acf_pacf_d1")
 plot_acf_pacf(y_d1_s7, "d = 1 e D = 1 (s = 7)", nome="fig16c_acf_pacf_d1_s7")
 """)
 
+md(r"""
+### 7.5 Ajuste do modelo ARIMA
+
+Ajustamos duas variantes da família ARIMA e escolhemos a ordem pelo **AIC** (que penaliza parâmetros em excesso):
+
+- **ARIMA(p, d, q)** não sazonal, com $d$ definido acima. Base de comparação.
+- **SARIMA(p, d, q)(P, D, Q)$_7$**: o mesmo ARIMA aplicado à série com a diferença sazonal; os termos $P, Q$ modelam a dependência entre a mesma semana-dia em semanas consecutivas, que a ACF mostrou.
+
+Busca: $p, q \in \{0, 1, 2\}$, $P, Q \in \{0, 1\}$. Os cortes da ACF/PACF diferenciadas indicam essa faixa: poucos lags significativos fora dos múltiplos de 7.
+""")
+
+code(r"""
+def ajustar(serie, ordem, ordem_saz=(0, 0, 0, 0)):
+    return ARIMA(serie, order=ordem, seasonal_order=ordem_saz).fit()
+
+
+def busca_aic(serie, d, D, s):
+    resultados = []
+    sazonais = list(product([0, 1], [0, 1])) if D else [(0, 0)]
+    for p, q in product(range(3), range(3)):
+        for P, Q in sazonais:
+            os_ = (P, D, Q, s) if D else (0, 0, 0, 0)
+            try:
+                r = ajustar(serie, (p, d, q), os_)
+                resultados.append({"ordem": (p, d, q), "sazonal": os_, "AIC": r.aic, "BIC": r.bic})
+            except Exception as e:
+                print("falhou", (p, d, q), os_, e)
+    return pd.DataFrame(resultados).sort_values("AIC").reset_index(drop=True)
+
+
+t0 = time.time()
+busca_arima = busca_aic(y_treino, d=1, D=0, s=0)
+busca_sarima = busca_aic(y_treino, d=1, D=1, s=SAZONALIDADE)
+print(f"Busca concluída em {time.time() - t0:.0f} s")
+print("\nMelhores ARIMA(p,d,q):"); print(busca_arima.head(3).to_string())
+print("\nMelhores SARIMA(p,d,q)(P,D,Q)7:"); print(busca_sarima.head(5).to_string())
+""")
+
+code(r"""
+ORDEM_ARIMA = busca_arima.loc[0, "ordem"]
+ORDEM_SARIMA, ORDEM_SAZ = busca_sarima.loc[0, "ordem"], busca_sarima.loc[0, "sazonal"]
+
+modelo_arima = ajustar(y_treino, ORDEM_ARIMA)
+modelo = ajustar(y_treino, ORDEM_SARIMA, ORDEM_SAZ)
+print(modelo.summary())
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
