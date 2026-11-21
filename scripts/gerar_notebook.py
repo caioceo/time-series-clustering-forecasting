@@ -1371,6 +1371,35 @@ ax.legend(); salvar("fig19_projecao"); plt.show()
 futuro.head(10).round(1)
 """)
 
+# =============================================================================
+# 8. Conclusões
+# =============================================================================
+md(r"""
+## 8. Conclusões
+
+> Os números abaixo são os da execução de referência. Como o pipeline é determinístico (semente fixa, sem amostragem), devem se repetir.
+
+**Preparação dos dados**
+- A base não tem `NaN` declarado nem timestamps duplicados, mas tem três tipos de ausência disfarçada: ~10 milhões de **zeros antes da entrada** de clientes, ~197 mil registros em **falhas longas de medição** e **~3 mil cliente-dias copiados** pela fonte (190 clientes repetem 19/12/2014 em 26/12/2014).
+- O horário de verão gera um buraco (março, razão ≈ 0,3 em relação às horas vizinhas) e um pico (outubro, razão ≈ 1,45). Os dois foram corrigidos.
+- Resultado: **264 clientes** com séries completas e regulares (horária e diária) de 2012 a 2014.
+
+**Etapa 1: AGNES + DTW**
+- *Average* preserva melhor as distâncias (cofenética 0,87 contra 0,80 do *ward*), mas em k ≥ 4 isola clientes sozinhos (grupos de tamanho 1).
+- A silhueta aponta **ward com k = 2** (0,38, com 9 séries negativas, ~3%): perfil de **verão/comércio** contra perfil de **inverno/escritório**. A partir de k = 5 a silhueta cai para ~0,17 e as séries negativas passam de 30. O segundo melhor candidato é *average* com k = 3 (0,37, 8 negativas), alternativa defensável se o grupo quiser mais granularidade.
+
+**Etapa 2: Matrix Profile** (medoide do maior grupo, horário, m = 24)
+- **Motif:** duas terças-feiras (11/02 e 08/04/2014, a partir das 9h) com formato praticamente idêntico: o ciclo típico de dia útil é o padrão que mais se repete.
+- **Discord:** **01/01/2014**, feriado de Ano-Novo. O consumo fica plano o dia todo, sem a rampa da manhã. O segundo maior começa às 17h de 24/12 e cobre a noite de Natal; o terceiro é 20/04/2014, domingo de **Páscoa**. O MP encontrou os feriados sem receber nenhum calendário.
+- **Normalização Z:** multiplicar um dia normal por 1,8 empurra esse dia para o **top 5** de anomalias no MP sem normalização, enquanto no MP z-normalizado ele fica entre os **menos** anômalos. Sem Z, o MP sem normalizar também aponta 24/12 só porque o nível é baixo. A normalização separa "formato estranho" de "escala diferente".
+
+**Etapa 3: ARIMA**
+- Série original não estacionária (ADF p = 0,32). Com **d = 1** já passa no ADF, mas a ACF ainda mostra picos a cada 7 dias, por isso também aplicamos **D = 1 com s = 7**.
+- Modelo escolhido pelo AIC: **SARIMA(2,1,2)(1,1,1)₇**. Os resíduos passam no Ljung-Box em todos os lags testados (p > 0,3) e se comportam como ruído branco. O ARIMA(2,1,1) sem termo sazonal **falha** no Ljung-Box (p ≈ 0), o que mostra que a sazonalidade semanal precisa ser modelada.
+- Ressalvas do diagnóstico: o MA sazonal estimado ficou em −1,00, no limite da invertibilidade. Isso indica que a diferença sazonal mais o MA se cancelam e que o padrão semanal é quase determinístico; o modelo continua válido para previsão. Os resíduos não são normais (Jarque-Bera p < 0,01, curtose ≈ 21) nem homocedásticos (H = 1,45). As caudas vêm dos feriados, que geram choques grandes e raros. Por isso o IC 95% deve ser lido como aproximado.
+- No teste (8 semanas): **MAPE 5,2%** contra 6,0% do ARIMA não sazonal e 5,4% do ingênuo sazonal; o IC 95% cobriu 98% dos dias. O maior erro é o **Natal** (25/12), que nenhum modelo sem variável de feriado consegue prever. Um próximo passo natural seria um SARIMAX com variáveis indicadoras de feriados.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
