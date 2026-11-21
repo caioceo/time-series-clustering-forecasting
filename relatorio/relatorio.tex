@@ -42,4 +42,13 @@
 \maketitle
 \vspace{-0.4cm}
 
+\begin{abstract}
+  \noindent\footnotesize This work applies a complete time series mining pipeline to the \textit{ElectricityLoadDiagrams20112014} dataset (UCI), with the 15-minute electricity consumption of $370$ Portuguese clients from 2011 to 2014. Data preparation handles hidden missing values: leading zeros of clients not yet connected, long metering failures, daylight saving artifacts and $3{,}026$ client-days copied by the source from previous days, producing regular hourly and daily series for $264$ clients. Hierarchical clustering (AGNES) on a Dynamic Time Warping distance matrix (Sakoe-Chiba radius of $7$ days) and silhouette analysis select Ward linkage with $k = 2$ (silhouette $= 0.384$), separating a summer/commerce profile from a winter/office profile. The Matrix Profile ($m = 24$\,h) of the medoid client finds a weekday motif and flags New Year's Day, Christmas and Easter as discords; a controlled scaling experiment shows how z-normalization removes scale-driven false positives. Finally, a SARIMA$(2,1,2)(1,1,1)_7$ model yields white-noise residuals (Ljung-Box $p > 0.30$) and a MAPE of $5.15\%$ on an 8-week hold-out set.
+\end{abstract}
+
+\vspace{0.1cm}
+\noindent\footnotesize\textbf{Resumo.}
+Este trabalho aplica um pipeline completo de mineração de séries temporais à base \textit{ElectricityLoadDiagrams20112014} (UCI), com o consumo elétrico a cada $15$ minutos de $370$ clientes portugueses entre 2011 e 2014. A preparação trata ausências disfarçadas: zeros antes da ligação do cliente, falhas longas de medição, artefatos do horário de verão e $3.026$ cliente-dias copiados pela fonte a partir de dias anteriores. O resultado são séries horárias e diárias regulares para $264$ clientes. O agrupamento hierárquico AGNES sobre uma matriz de distâncias DTW (banda de Sakoe-Chiba de $7$ dias), avaliado pela silhueta, seleciona a ligação de Ward com $k = 2$ (silhueta $= 0{,}384$), separando um perfil de verão/comércio de um perfil de inverno/escritório. O Matrix Profile ($m = 24$\,h) do cliente medoide encontra um \textit{motif} de dia útil e aponta Ano-Novo, Natal e Páscoa como \textit{discords}; um experimento controlado de escala mostra como a normalização Z elimina falsos positivos de escala. Por fim, um SARIMA$(2,1,2)(1,1,1)_7$ produz resíduos sem autocorrelação (Ljung-Box $p > 0{,}30$) e MAPE de $5{,}15\%$ em $8$ semanas reservadas para teste.
+\normalsize
+
 \end{document}
