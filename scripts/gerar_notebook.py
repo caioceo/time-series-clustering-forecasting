@@ -813,6 +813,43 @@ print(f"Escolha: ligação = {METODO}, k = {K}, silhueta média = {melhor['silhu
       f"{int(melhor['nº s(i) < 0'])} séries com s(i) < 0")
 """)
 
+md("### 5.3 Gráficos de silhueta detalhados")
+
+code(r"""
+def grafico_silhueta(ax, D, rot, titulo):
+    s = silhouette_samples(D, rot, metric="precomputed")
+    media = s.mean()
+    paleta = sns.color_palette("tab10", n_colors=rot.max())
+    y = 0
+    for g in range(1, rot.max() + 1):
+        sg = np.sort(s[rot == g])
+        ax.fill_betweenx(np.arange(y, y + len(sg)), 0, sg, color=paleta[g - 1], alpha=0.85, lw=0)
+        ax.text(-0.02, y + len(sg) / 2, str(g), ha="right", va="center", fontsize=8)
+        y += len(sg) + 4
+    ax.axvline(media, color="red", ls="--", lw=1.2)
+    ax.axvline(0, color="black", lw=0.8)
+    ax.set_title(f"{titulo}\nmédia = {media:.3f} | s<0: {(s < 0).sum()}", fontsize=10)
+    ax.set_yticks([]); ax.set_xlim(-0.4, 1)
+
+
+ks_plot = [k for k in FAIXA_K if k <= 7]
+fig, axes = plt.subplots(2, 3, figsize=(16, 9))
+for ax, k in zip(axes.ravel(), ks_plot):
+    grafico_silhueta(ax, D_dtw, rotulos[(METODO, k)], f"{METODO}, k = {k}")
+plt.suptitle("Gráficos de silhueta detalhados (cada faixa colorida é um grupo; linha vermelha = média)", y=1.0)
+plt.tight_layout(); salvar("fig08_silhueta_detalhada"); plt.show()
+""")
+
+code(r"""
+# Séries com silhueta negativa no k escolhido: candidatas a ruído ou alocação ambígua
+rot_final = rotulos[(METODO, K)]
+s_final = silhouette_samples(D_dtw, rot_final, metric="precomputed")
+negativos = pd.DataFrame({"cliente": clientes, "grupo": rot_final, "silhueta": s_final})
+negativos = negativos[negativos["silhueta"] < 0].sort_values("silhueta")
+print(f"{len(negativos)} séries com s(i) < 0 em {METODO}, k={K}:")
+negativos.head(15)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
