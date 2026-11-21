@@ -1180,6 +1180,56 @@ md(r"""
 ACF com decaimento **lento** e picos a cada **7 dias** (linhas vermelhas pontilhadas): sinal de não estacionariedade (nível que muda ao longo do tempo) e de sazonalidade semanal.
 """)
 
+md(r"""
+### 7.3 Teste de Dickey-Fuller Aumentado (ADF)
+
+- $H_0$: a série tem raiz unitária (**não estacionária**).
+- $H_1$: a série é estacionária.
+
+Rejeitamos $H_0$ se p-valor < 0,05.
+""")
+
+code(r"""
+def teste_adf(serie, nome):
+    estat, pvalor, lags, nobs, criticos, _ = adfuller(serie.dropna(), autolag="AIC")
+    return {"série": nome, "estatística ADF": estat, "p-valor": pvalor, "lags usados": lags,
+            "crítico 1%": criticos["1%"], "crítico 5%": criticos["5%"],
+            "estacionária (5%)": "sim" if pvalor < 0.05 else "não"}
+
+
+resultados_adf = [teste_adf(y_treino, "original")]
+pd.DataFrame(resultados_adf).round(4)
+""")
+
+md(r"""
+### 7.4 Diferenciação até a estacionariedade
+
+O ADF sozinho pode aceitar a estacionariedade mesmo com sazonalidade forte, porque testa só raiz unitária no lag 1. Por isso a decisão combina o ADF com a ACF:
+
+1. **Diferença simples** ($d = 1$): $\nabla y_t = y_t - y_{t-1}$, remove mudanças de nível e tendência.
+2. **Diferença sazonal** ($D = 1$, $s = 7$): $\nabla_7 y_t = y_t - y_{t-7}$, remove o padrão semanal que permanece se a ACF ainda mostrar picos nos múltiplos de 7.
+""")
+
+code(r"""
+y_d1 = y_treino.diff().dropna()
+y_d1_s7 = y_treino.diff().diff(SAZONALIDADE).dropna()
+y_s7 = y_treino.diff(SAZONALIDADE).dropna()
+
+resultados_adf += [teste_adf(y_d1, "d=1"), teste_adf(y_s7, "D=1 (s=7)"), teste_adf(y_d1_s7, "d=1 + D=1 (s=7)")]
+tabela_adf = pd.DataFrame(resultados_adf).round(4)
+tabela_adf
+""")
+
+code(r"""
+fig, axes = plt.subplots(3, 1, figsize=(14, 8), sharex=True)
+for ax, (s, nome) in zip(axes, [(y_d1, "d = 1"), (y_s7, "D = 1, s = 7"), (y_d1_s7, "d = 1 e D = 1, s = 7")]):
+    ax.plot(s, lw=0.6); ax.set_title(f"Série diferenciada: {nome}")
+plt.tight_layout(); plt.show()
+
+plot_acf_pacf(y_d1, "d = 1", nome="fig16b_acf_pacf_d1")
+plot_acf_pacf(y_d1_s7, "d = 1 e D = 1 (s = 7)", nome="fig16c_acf_pacf_d1_s7")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
