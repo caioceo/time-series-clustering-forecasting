@@ -912,6 +912,77 @@ A silhueta transforma essa escolha num critério numérico:
 Na prática: a curva de silhueta aponta o candidato, o gráfico detalhado valida esse candidato, e a linha vermelha no dendrograma (5.4) mostra a altura correspondente.
 """)
 
+# =============================================================================
+# 6. Etapa 2
+# =============================================================================
+md(r"""
+## 6. Etapa 2: Matrix Profile (motifs e discords)
+
+### 6.1 Escolha da série representativa
+
+Usamos o **medoide** do maior grupo da Etapa 1: o cliente com a menor soma de distâncias DTW aos demais membros do grupo. É uma série real (não uma média sintética) e é a que melhor representa o padrão mais comum na base.
+
+O Matrix Profile é calculado na série **horária** de um ano (8.760 pontos): a resolução diária esconderia o ciclo dia/noite, que é o padrão repetitivo mais forte.
+""")
+
+code(r"""
+maior_grupo = grupos.value_counts().idxmax()
+membros = np.where(rot_final == maior_grupo)[0]
+sub = D_dtw[np.ix_(membros, membros)]
+REPRESENTANTE = clientes[membros[sub.sum(axis=1).argmin()]]
+print(f"Maior grupo: {maior_grupo} ({len(membros)} clientes) -> medoide: {REPRESENTANTE}")
+
+serie_h = df_h_sel.loc[ANO_MP, REPRESENTANTE]
+T_completo = serie_h.to_numpy(dtype=np.float64)
+
+# Horas preenchidas no pré-processamento voltam a ser NaN: o stumpy ignora (distância infinita)
+# subsequências com NaN, então motifs e discords vêm só de dados realmente medidos.
+T = T_completo.copy()
+T[preenchido_h.loc[ANO_MP, REPRESENTANTE].to_numpy()] = np.nan
+print(f"Série horária {ANO_MP}: {len(T)} pontos | horas preenchidas mascaradas no MP: {int(np.isnan(T).sum())}")
+
+fig, ax = plt.subplots(figsize=(14, 3.5))
+ax.plot(serie_h, lw=0.5)
+ax.set(title=f"{REPRESENTANTE}: consumo horário em {ANO_MP}", ylabel="kWh")
+plt.show()
+""")
+
+md(r"""
+### 6.2 Janela de subsequência *m*
+
+O tamanho *m* precisa casar com a periodicidade da série: muito curto e o motif é um pedaço sem sentido; muito longo e o padrão se dilui. A ACF da série horária mostra onde a série se repete.
+""")
+
+code(r"""
+acf_h = acf(T_completo, nlags=24 * 8, fft=True)
+picos = [lag for lag in range(2, len(acf_h) - 1) if acf_h[lag] > acf_h[lag - 1] and acf_h[lag] > acf_h[lag + 1]]
+picos_top = sorted(picos, key=lambda l: acf_h[l], reverse=True)[:5]
+
+fig, ax = plt.subplots(figsize=(14, 3.5))
+ax.bar(range(len(acf_h)), acf_h, width=0.8, color="#4C72B0")
+for lag in [24, 168]:
+    ax.axvline(lag, color="red", ls="--", lw=1)
+    ax.text(lag + 1, 0.9, f"lag {lag}", color="red")
+ax.set(title="ACF da série horária", xlabel="defasagem (horas)", ylabel="autocorrelação", ylim=(-0.3, 1))
+salvar("fig11_acf_horaria"); plt.show()
+print("Picos locais mais altos da ACF (lag: valor):", {l: round(acf_h[l], 3) for l in picos_top})
+""")
+
+code(r"""
+m = 24   # um dia: o ciclo dominante identificado na ACF
+t0 = time.time()
+mp = stumpy.stump(T, m)                       # Z-normaliza cada subsequência internamente
+P = mp[:, 0].astype(float)                    # distância ao vizinho mais próximo
+P[~np.isfinite(P)] = np.nan                   # subsequências com hora mascarada ficam de fora
+I = mp[:, 1].astype(int)                      # índice do vizinho mais próximo
+inicio_sub = serie_h.index[: len(P)]
+print(f"Matrix Profile com m = {m}: {len(P)} subsequências em {time.time() - t0:.1f} s")
+""")
+
+md(r"""
+A ACF tem picos em **24, 48, 72… horas**, todos acima de 0,9 e caindo devagar: a série repete o mesmo desenho a cada dia. Escolhemos **m = 24**: a subsequência cobre exatamente um ciclo diário completo, a unidade natural de repetição do consumo. Uma janela de 168 h (semana) só valeria a pena se a ACF destacasse o lag 168 acima dos lags diários, o que não acontece aqui; além disso, daria apenas ~52 ciclos no ano para comparar.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
