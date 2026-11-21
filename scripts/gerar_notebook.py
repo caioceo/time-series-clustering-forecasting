@@ -450,6 +450,65 @@ df = ajustar_timestamp_e_unidade(df)
 print("Novo período:", df.index.min(), "->", df.index.max())
 """)
 
+md("### 4.3 Grade temporal regular (15 min)")
+
+code(r"""
+def regularizar_indice(df: pd.DataFrame, freq: str = "15min") -> pd.DataFrame:
+    # Reindexa para a grade completa; instantes que faltarem viram NaN e serão interpolados depois.
+    grade = pd.date_range(df.index.min(), df.index.max(), freq=freq)
+    inseridos = len(grade.difference(df.index))
+    df = df.reindex(grade)
+    df.index.name = "timestamp"
+    print(f"Instantes inseridos na grade: {inseridos} | frequência do índice: {df.index.freqstr}")
+    return df
+
+
+df = regularizar_indice(df)
+""")
+
+md(r"""
+### 4.4 Horário de verão
+
+- **Março (23 h)**: a hora das 1h às 2h vem zerada para todos → vira `NaN` e é preenchida (4.7).
+- **Outubro (25 h)**: a hora das 1h às 2h soma duas horas → divide por 2.
+
+Antes de corrigir, conferimos nos próprios dados quais instantes estão afetados.
+""")
+
+code(r"""
+def instantes_hora_dst(dia: pd.Timestamp) -> pd.DatetimeIndex:
+    # Intervalos de 15 min que começam entre 01:00 e 01:45 (já na convenção de início do intervalo).
+    return pd.date_range(dia + pd.Timedelta(hours=1), periods=4, freq="15min")
+
+
+def razao_hora_dst(df: pd.DataFrame, dia: pd.Timestamp) -> float:
+    # Consumo total da rede entre 1h e 2h dividido pela média da hora anterior e da posterior.
+    # ~1 = normal; ~0 = hora inexistente (março); ~2 = duas horas somadas (outubro).
+    tot = df.sum(axis=1)
+    h = tot.loc[instantes_hora_dst(dia)].sum()
+    vizinhas = (tot.loc[instantes_hora_dst(dia - pd.Timedelta(hours=1))].sum()
+                + tot.loc[instantes_hora_dst(dia + pd.Timedelta(hours=1))].sum()) / 2
+    return h / vizinhas
+
+
+# Conferência antes da correção
+for dia_m, dia_o in zip(dias_marco, dias_outubro):
+    print(f"março {dia_m.date()}: razão = {razao_hora_dst(df, dia_m):.2f} | "
+          f"outubro {dia_o.date()}: razão = {razao_hora_dst(df, dia_o):.2f}")
+
+
+def corrigir_horario_verao(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    for dia in dias_marco:
+        df.loc[instantes_hora_dst(dia)] = np.nan
+    for dia in dias_outubro:
+        df.loc[instantes_hora_dst(dia)] = df.loc[instantes_hora_dst(dia)] / 2
+    return df
+
+
+df = corrigir_horario_verao(df)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
