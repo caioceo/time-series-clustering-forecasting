@@ -254,4 +254,13 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
   \label{fig:previsao}
 \end{figure}
 
+\section{Conclusão}
+
+O trabalho mostrou que, em séries de medidores, a etapa de preparação decide a qualidade de tudo o que vem depois. A base parecia limpa nos testes globais (sem \texttt{NaN}, sem duplicatas, índice regular), mas tinha milhões de zeros que significavam ausência, artefatos de horário de verão e milhares de dias copiados pela fonte. Esses últimos só apareceram porque a primeira versão do Matrix Profile encontrou um ``\textit{motif}'' de distância zero entre 19/12 e 26/12/2014.
+
+Com os dados tratados: (i) o AGNES com DTW, cortado pela silhueta, separou $264$ clientes em dois perfis interpretáveis (verão/comércio e inverno/escritório), com poucas séries de fronteira; (ii) o Matrix Profile com $m = 24$ identificou o dia útil típico como \textit{motif} e os feriados como \textit{discords}, e o experimento de escala mostrou por que a normalização Z é indispensável para não confundir nível com comportamento; (iii) o SARIMA$(2,1,2)(1,1,1)_7$ deixou resíduos sem autocorrelação e previu as $8$ semanas de teste com MAPE de $5{,}15\%$.
+
+As principais limitações são a sensibilidade do modelo a feriados e a escolha de um único cliente para as Etapas 2 e 3. Como próximos passos, propomos incluir variáveis indicadoras de feriados (SARIMAX), repetir o Matrix Profile para o medoide de cada grupo e testar o corte com mais grupos usando séries de perfil semanal em vez de séries anuais completas.
+
+{\footnotesize
 \end{document}
