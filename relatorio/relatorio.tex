@@ -59,4 +59,14 @@ Este trabalho responde às três perguntas com a base pública \textit{Electrici
 
 O pipeline tem quatro partes: (i) preparação e regularização das séries; (ii) agrupamento hierárquico AGNES com distância DTW e escolha do corte pela silhueta; (iii) Matrix Profile para \textit{motifs} e \textit{discords}; e (iv) modelagem ARIMA com validação em base de teste. O código, em um único notebook Python executável de ponta a ponta, está em \url{https://github.com/caioceo/time-series-clustering-forecasting}.
 
+\section{Revisão da Literatura}
+
+\textbf{Distância entre séries.} A distância Euclidiana compara pontos no mesmo instante e penaliza qualquer defasagem. O \textit{Dynamic Time Warping} (DTW) \cite{sakoe1978,berndt1994} encontra o alinhamento de custo mínimo entre duas séries por programação dinâmica, permitindo que um trecho de uma série se alinhe a um trecho deslocado da outra. A banda de Sakoe-Chiba \cite{sakoe1978} restringe o alinhamento a uma janela de raio $r$ em torno da diagonal, o que evita alinhamentos patológicos e reduz o custo de $O(n^2)$ para $O(nr)$. Rakthanmanon et al. \cite{rakthanmanon2012} mostram que comparar séries sem normalização Z leva a resultados dominados por nível e escala, e não por formato.
+
+\textbf{Agrupamento hierárquico.} O AGNES (\textit{AGglomerative NESting}) \cite{kaufman1990} parte de grupos unitários e funde, a cada passo, o par mais próximo, gerando um dendrograma. Na ligação \textit{average} a distância entre grupos é a média das distâncias entre pares; na ligação de Ward \cite{ward1963} funde-se o par que menos aumenta a variância interna. Ward é derivado para distância Euclidiana, e com DTW funciona como heurística. O coeficiente de silhueta \cite{rousseeuw1987} mede, para cada objeto, o quanto ele está mais próximo do próprio grupo que do grupo vizinho, e serve como critério objetivo para o número de grupos.
+
+\textbf{Matrix Profile.} O Matrix Profile \cite{yeh2016} armazena, para cada subsequência de tamanho $m$ de uma série, a distância Euclidiana z-normalizada até sua vizinha mais próxima (excluindo sobreposições triviais). O mínimo do perfil indica o \textit{motif} (par mais parecido) e o máximo indica o \textit{discord} (subsequência mais isolada, ou seja, uma anomalia). Usamos a biblioteca \texttt{stumpy} \cite{law2019}.
+
+\textbf{Modelos ARIMA.} A metodologia de Box-Jenkins \cite{box2015} modela uma série estacionária como combinação de termos autorregressivos (AR) e de médias móveis (MA), após $d$ diferenciações; a versão sazonal SARIMA acrescenta termos e diferenças no período $s$. A estacionariedade é verificada pelo teste de Dickey-Fuller Aumentado \cite{dickey1979}, a ordem é escolhida pelo AIC \cite{akaike1974}, e a adequação do modelo pelo teste de Ljung-Box \cite{ljung1978} sobre os resíduos. A decomposição STL \cite{cleveland1990} auxilia a visualizar tendência e sazonalidade.
+
 \end{document}
