@@ -671,6 +671,44 @@ resumo_tratamento = pd.DataFrame({
 resumo_tratamento
 """)
 
+md(r"""
+### 4.9 Normalização Z (global e com janela)
+
+Duas variantes, usadas em lugares diferentes:
+
+**Z-score global** (por série):  $\;z_t = \dfrac{x_t - \bar{x}}{s_x}$
+
+Remove nível e escala de cada cliente e preserva o **formato** da curva. É a entrada do DTW na Etapa 1: queremos agrupar clientes pelo padrão (semanal, anual), não pelo tamanho.
+
+**Z-score com janela móvel** (largura $w$):  $\;z_t = \dfrac{x_t - \bar{x}_{t,w}}{s_{t,w}}$
+
+Média e desvio são calculados numa janela que anda junto com a série. Isso remove tendência e mudanças lentas de nível, deixando só a variação local. É exatamente o que o Matrix Profile faz internamente com cada subsequência de tamanho $m$ (Etapa 2). Por isso uma mudança só de escala não gera falsa anomalia lá.
+""")
+
+code(r"""
+def znormalize(x, eps: float = 1e-8):
+    # Z-score global: média 0 e desvio 1 na série inteira.
+    x = np.asarray(x, dtype=float)
+    return (x - x.mean()) / (x.std() + eps)
+
+
+def znormalize_janela(serie: pd.Series, janela: int, eps: float = 1e-8) -> pd.Series:
+    # Z-score local com janela móvel centrada; bordas usam janelas parciais.
+    media = serie.rolling(janela, center=True, min_periods=janela // 2).mean()
+    desvio = serie.rolling(janela, center=True, min_periods=janela // 2).std()
+    return (serie - media) / (desvio + eps)
+
+
+exemplo = df_d_sel[clientes[0]]
+fig, axes = plt.subplots(3, 1, figsize=(14, 8), sharex=True)
+axes[0].plot(exemplo, lw=0.8); axes[0].set_title(f"{clientes[0]}: série diária original (kWh/dia)")
+axes[1].plot(exemplo.index, znormalize(exemplo), lw=0.8, color="#55A868")
+axes[1].set_title("Z-score global: mesmo formato, escala padronizada (tendência e sazonalidade anual preservadas)")
+axes[2].plot(znormalize_janela(exemplo, JANELA_ZNORM), lw=0.8, color="#C44E52")
+axes[2].set_title(f"Z-score com janela de {JANELA_ZNORM} dias: tendência e sazonalidade anual removidas, sobra a variação local")
+plt.tight_layout(); salvar("fig05_normalizacao_z"); plt.show()
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
