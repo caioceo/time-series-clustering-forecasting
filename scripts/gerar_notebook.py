@@ -1311,6 +1311,66 @@ print(f"Ljung-Box dos resíduos do ARIMA{ORDEM_ARIMA} (sem termo sazonal):")
 lb_arima.round(4)
 """)
 
+md("### 7.7 Previsão e comparação com a base de teste")
+
+code(r"""
+def metricas(real, previsto):
+    erro = real - previsto
+    return {"MAE": np.abs(erro).mean(), "RMSE": np.sqrt((erro ** 2).mean()),
+            "MAPE (%)": (np.abs(erro) / real.abs()).mean() * 100}
+
+
+prev = modelo.get_forecast(steps=H_TESTE).summary_frame(alpha=0.05)
+prev_arima = modelo_arima.get_forecast(steps=H_TESTE).summary_frame(alpha=0.05)
+for p in (prev, prev_arima):
+    p.index = y_teste.index
+
+# Baseline ingênuo sazonal: repete a última semana do treino
+naive = pd.Series(np.resize(y_treino.iloc[-SAZONALIDADE:].to_numpy(), H_TESTE), index=y_teste.index)
+
+cobertura = ((y_teste >= prev["mean_ci_lower"]) & (y_teste <= prev["mean_ci_upper"])).mean() * 100
+tabela_metricas = pd.DataFrame({
+    f"SARIMA{ORDEM_SARIMA}{ORDEM_SAZ}": metricas(y_teste, prev["mean"]),
+    f"ARIMA{ORDEM_ARIMA}": metricas(y_teste, prev_arima["mean"]),
+    "Ingênuo sazonal (semana anterior)": metricas(y_teste, naive),
+}).T
+print(f"Cobertura do IC 95% do SARIMA no teste: {cobertura:.0f}% dos dias")
+tabela_metricas.round(2)
+""")
+
+code(r"""
+fig, ax = plt.subplots(figsize=(14, 5))
+hist = y_treino.iloc[-120:]
+ax.plot(hist, color="#4C72B0", lw=1, label="treino (últimos 120 dias)")
+ax.plot(y_teste, color="black", lw=1.4, label="teste (real)")
+ax.plot(prev["mean"], color="#C44E52", lw=1.6, label=f"SARIMA{ORDEM_SARIMA}{ORDEM_SAZ}")
+ax.fill_between(prev.index, prev["mean_ci_lower"], prev["mean_ci_upper"], color="#C44E52", alpha=0.18, label="IC 95%")
+ax.plot(prev_arima["mean"], color="#DD8452", lw=1.2, ls="--", label=f"ARIMA{ORDEM_ARIMA}")
+ax.axvline(y_teste.index[0], color="gray", ls=":")
+ax.set(title="Previsão vs. base de teste reservada", ylabel="kWh/dia")
+ax.legend(fontsize=9, ncol=3, loc="upper left"); salvar("fig18_previsao_teste"); plt.show()
+""")
+
+md(r"""
+### 7.8 Projeção futura
+
+Com o modelo validado, reajustamos com a série completa (treino + teste) e projetamos os 30 dias seguintes, além do fim da base.
+""")
+
+code(r"""
+modelo_final = ajustar(y, ORDEM_SARIMA, ORDEM_SAZ)
+futuro = modelo_final.get_forecast(steps=30).summary_frame(alpha=0.05)
+
+fig, ax = plt.subplots(figsize=(14, 4.5))
+ax.plot(y.iloc[-120:], color="#4C72B0", lw=1, label="observado")
+ax.plot(futuro["mean"], color="#C44E52", lw=1.6, label="projeção")
+ax.fill_between(futuro.index, futuro["mean_ci_lower"], futuro["mean_ci_upper"], color="#C44E52", alpha=0.18,
+                label="IC 95%")
+ax.set(title=f"Projeção de 30 dias: SARIMA{ORDEM_SARIMA}{ORDEM_SAZ} ajustado na série completa", ylabel="kWh/dia")
+ax.legend(); salvar("fig19_projecao"); plt.show()
+futuro.head(10).round(1)
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
