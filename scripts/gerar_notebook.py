@@ -709,6 +709,59 @@ axes[2].set_title(f"Z-score com janela de {JANELA_ZNORM} dias: tendência e sazo
 plt.tight_layout(); salvar("fig05_normalizacao_z"); plt.show()
 """)
 
+# =============================================================================
+# 5. Etapa 1
+# =============================================================================
+md(r"""
+## 5. Etapa 1: Agrupamento hierárquico AGNES com DTW
+
+**Entrada:** séries diárias (2012-2014, 1.096 dias) de cada cliente, com Z-score global.
+
+**Distância DTW (Dynamic Time Warping):** alinha as duas séries permitindo pequenos deslocamentos no tempo antes de medir a diferença. Dois clientes com o mesmo padrão, mas com picos defasados em alguns dias (férias em semanas diferentes, feriados móveis), ficam próximos no DTW e distantes na Euclidiana. A banda de **Sakoe-Chiba** limita o deslocamento a `RAIO_DTW` = 7 dias: evita alinhamentos absurdos (casar janeiro com julho) e reduz o custo de $O(n^2)$ para $O(n \cdot r)$.
+
+**AGNES (AGglomerative NESting):** começa com cada série num grupo e une, a cada passo, os dois grupos mais próximos, até sobrar um só. O critério de ligação define "proximidade entre grupos":
+- **average (UPGMA)**: média das distâncias entre todos os pares. Funciona com qualquer matriz de distâncias, inclusive DTW.
+- **ward**: une o par que menos aumenta a variância interna. É derivado para distância **Euclidiana**; com DTW o `scipy` calcula, mas como aproximação. Rodamos os dois e comparamos.
+""")
+
+code(r"""
+X = np.vstack([znormalize(df_d_sel[c].to_numpy()) for c in clientes])
+print(f"Matriz de séries: {X.shape[0]} clientes x {X.shape[1]} dias")
+
+t0 = time.time()
+D_dtw = cdist_dtw(X, global_constraint="sakoe_chiba", sakoe_chiba_radius=RAIO_DTW, n_jobs=-1)
+D_dtw = (D_dtw + D_dtw.T) / 2            # garante simetria numérica
+np.fill_diagonal(D_dtw, 0)
+print(f"Matriz DTW {D_dtw.shape} calculada em {time.time() - t0:.1f} s")
+np.save(DIR_PROC / "matriz_dtw.npy", D_dtw)
+""")
+
+code(r"""
+D_cond = squareform(D_dtw, checks=False)   # formato condensado exigido pelo linkage
+
+ligacoes = {}
+for metodo in ["average", "ward"]:
+    Z = linkage(D_cond, method=metodo)
+    coef_cofenetico, _ = cophenet(Z, D_cond)
+    ligacoes[metodo] = Z
+    print(f"{metodo:8s} | correlação cofenética = {coef_cofenetico:.3f}")
+""")
+
+md(r"""
+A **correlação cofenética** mede quanto o dendrograma preserva as distâncias DTW originais (1 = perfeito). Ela mostra qual ligação representa melhor a matriz, mas não define o número de grupos. Isso fica com a silhueta.
+""")
+
+md("### 5.1 Dendrogramas")
+
+code(r"""
+fig, axes = plt.subplots(2, 1, figsize=(16, 10))
+for ax, (metodo, Z) in zip(axes, ligacoes.items()):
+    dendrogram(Z, ax=ax, no_labels=True, color_threshold=0.7 * Z[:, 2].max(), above_threshold_color="#999999")
+    ax.set(title=f"Dendrograma AGNES ({metodo}) com distância DTW: {len(clientes)} clientes",
+           ylabel="distância de fusão")
+plt.tight_layout(); salvar("fig06_dendrogramas"); plt.show()
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
