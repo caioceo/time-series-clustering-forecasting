@@ -353,6 +353,53 @@ md(r"""
 O gráfico confirma a nota da documentação: em março a rede inteira vai a zero entre 1h e 2h (hora que não existiu) e em outubro aparece um pico nesse intervalo (duas horas somadas). As duas coisas são **artefatos do relógio**, não comportamento de consumo. Se ficarem na série, o Matrix Profile vai apontá-las como anomalias e o ARIMA vai tratá-las como choques. São corrigidas na seção 4.4.
 """)
 
+md("### 3.6 Padrões temporais: tendência e sazonalidade")
+
+code(r"""
+# Consumo total diário da rede em kWh (kW/4 por intervalo de 15 min)
+total_diario = (df_raw.sum(axis=1) / 4).resample("D").sum() / 1e6
+
+fig, ax = plt.subplots(figsize=(14, 4))
+ax.plot(total_diario, lw=0.8, color="#4C72B0", label="diário")
+ax.plot(total_diario.rolling(30, center=True).mean(), lw=2, color="#C44E52", label="média móvel 30 dias")
+ax.set(title="Consumo total diário da rede", ylabel="GWh/dia")
+ax.legend(); salvar("fig03_total_diario"); plt.show()
+""")
+
+code(r"""
+# Perfil médio hora x dia da semana (2012-2014, todos os clientes)
+recorte = df_raw.loc["2012":"2014"].sum(axis=1)
+perfil = recorte.groupby([recorte.index.dayofweek, recorte.index.hour]).mean().unstack() / 1e3
+perfil.index = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+
+fig, ax = plt.subplots(figsize=(14, 3.5))
+sns.heatmap(perfil, cmap="viridis", ax=ax, cbar_kws={"label": "MW médio"})
+ax.set(title="Consumo médio da rede por dia da semana e hora", xlabel="hora do dia", ylabel="")
+salvar("fig04_perfil_hora_semana"); plt.show()
+""")
+
+code(r"""
+# Uma semana de alguns clientes na resolução original (15 min)
+amostra = ["MT_002", "MT_124", "MT_250", "MT_362"]
+semana = df_raw.loc["2013-03-04":"2013-03-10", amostra]
+fig, axes = plt.subplots(len(amostra), 1, figsize=(14, 7), sharex=True)
+for ax, c in zip(axes, amostra):
+    ax.plot(semana[c], lw=0.9)
+    ax.set_ylabel(c, rotation=0, labelpad=25)
+axes[0].set_title("Uma semana (04-10/03/2013) em resolução de 15 min")
+axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%a %d/%m"))
+plt.tight_layout(); plt.show()
+""")
+
+md(r"""
+**Resumo da EDA**
+
+- Sazonalidade **diária** forte (vale de madrugada, picos de manhã e à noite) e **semanal** (consumo menor no domingo).
+- Sazonalidade **anual**: inverno com consumo maior; queda visível nas festas de fim de ano.
+- **Tendência**: o total da rede sobe ao longo de 2011, mas esse salto é o efeito da entrada de novos clientes, não de mais consumo. Isso reforça usar 2012-2014.
+- Clientes diferem tanto na **escala** quanto no **formato** do perfil (comercial, residencial, turno noturno), o que motiva o agrupamento.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
