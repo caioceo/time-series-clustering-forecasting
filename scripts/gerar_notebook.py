@@ -195,6 +195,40 @@ print(f"Base carregada em {time.time() - t0:.1f} s  ->  {df_raw.shape[0]:,} linh
 df_raw.iloc[:5, :8]
 """)
 
+# =============================================================================
+# 3. EDA
+# =============================================================================
+md(r"""
+## 3. Análise exploratória (EDA)
+
+Antes de mexer nos dados, levantamos o que precisa ser tratado: tipos, intervalo de datas, ausentes, duplicatas, regularidade do índice, zeros e padrões sazonais.
+""")
+
+md("### 3.1 Estrutura, tipos e período coberto")
+
+code(r"""
+print("Período:", df_raw.index.min(), "->", df_raw.index.max())
+print("Tipos das colunas:", df_raw.dtypes.value_counts().to_dict())
+print(f"Memória: {df_raw.memory_usage(deep=True).sum() / 1e6:.0f} MB")
+
+# Estatísticas do consumo médio (kW) por cliente: mostra a enorme diferença de escala entre clientes
+media_cliente = df_raw.mean()
+media_cliente.describe().to_frame("consumo médio por cliente (kW)").T
+""")
+
+code(r"""
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+sns.histplot(media_cliente, bins=60, ax=axes[0], color="#4C72B0")
+axes[0].set(title="Consumo médio por cliente (escala linear)", xlabel="kW", ylabel="nº de clientes")
+sns.histplot(np.log10(media_cliente[media_cliente > 0]), bins=60, ax=axes[1], color="#4C72B0")
+axes[1].set(title="Consumo médio por cliente (log10)", xlabel="log10(kW)", ylabel="nº de clientes")
+plt.tight_layout(); plt.show()
+""")
+
+md(r"""
+O consumo médio varia em várias ordens de grandeza entre clientes (residências pequenas até indústrias). Para comparar **formatos** de curva no agrupamento, as séries precisarão ser normalizadas (seção 4.9); sem isso a distância seria dominada pela escala.
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
