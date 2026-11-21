@@ -95,4 +95,20 @@ O consumo médio por cliente varia de $0{,}8$ kW a $37.608$ kW (mediana $106{,}7
   \label{fig:eda}
 \end{figure}
 
+\subsection{Tratamento dos Dados}
+
+Cada passo foi implementado como uma função isolada, na ordem abaixo:
+\begin{enumerate}
+  \item \textbf{Duplicatas e ordem}: remoção de timestamps repetidos (nenhum encontrado) e ordenação do índice.
+  \item \textbf{Convenção e unidade}: o timestamp foi deslocado $15$ min para trás, passando a marcar o \textbf{início} do intervalo, para que a agregação diária não jogue o intervalo 23:45--00:00 no dia seguinte. Os valores foram convertidos de kW para kWh ($\times 0{,}25$), unidade que pode ser somada.
+  \item \textbf{Grade regular}: reindexação para a grade completa de $15$ min (nenhum instante faltante).
+  \item \textbf{Horário de verão}: a hora zerada de março virou \texttt{NaN} e a hora dobrada de outubro foi dividida por $2$.
+  \item \textbf{Dias copiados}: os $3.026$ cliente-dias copiados ($290.496$ registros; $36$ a menos que na EDA, todos em dias de mudança de horário ou uma semana depois deles, que deixam de ser idênticos após a correção do passo~4) viraram \texttt{NaN}, mantendo-se o dia original e descartando-se a cópia.
+  \item \textbf{Zeros de ausência}: zeros anteriores à primeira medição positiva ($9{,}96$ milhões de registros) e sequências de zeros com $96$ registros ou mais ($197.079$ registros) viraram \texttt{NaN}. Zeros curtos foram mantidos, pois podem ser reais. Não havia valores negativos.
+  \item \textbf{Interpolação e agregação}: interpolação temporal apenas em lacunas de até $2$ h entre valores válidos ($9.264$ valores) e agregação para frequência \textbf{horária} (exigindo os 4 registros da hora) e \textbf{diária} (exigindo as 24 horas).
+  \item \textbf{Recorte e seleção}: período de 01/01/2012 a 31/12/2014 ($1.096$ dias) e clientes com no máximo $1\%$ de lacunas, resultando em \textbf{264 clientes}. As lacunas restantes ($8.006$ horas) foram preenchidas com a média da mesma hora em até duas semanas antes e duas depois. Uma reta entre dias distantes apagaria o ciclo diário; a média sazonal o preserva. As horas preenchidas foram registradas e excluídas do Matrix Profile.
+\end{enumerate}
+
+\textbf{Normalização.} Usamos duas variantes da normalização Z. A \textbf{global}, $z_t = (x_t - \bar{x})/s_x$, remove o nível e a escala de cada cliente e é a entrada do DTW: queremos agrupar por formato, não por tamanho. A \textbf{com janela móvel}, $z_t = (x_t - \bar{x}_{t,w})/s_{t,w}$, calcula média e desvio numa janela que acompanha a série e remove mudanças lentas de nível; é exatamente o que o Matrix Profile faz com cada subsequência ($w = m$).
+
 \end{document}
