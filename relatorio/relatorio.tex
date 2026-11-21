@@ -111,4 +111,16 @@ Cada passo foi implementado como uma função isolada, na ordem abaixo:
 
 \textbf{Normalização.} Usamos duas variantes da normalização Z. A \textbf{global}, $z_t = (x_t - \bar{x})/s_x$, remove o nível e a escala de cada cliente e é a entrada do DTW: queremos agrupar por formato, não por tamanho. A \textbf{com janela móvel}, $z_t = (x_t - \bar{x}_{t,w})/s_{t,w}$, calcula média e desvio numa janela que acompanha a série e remove mudanças lentas de nível; é exatamente o que o Matrix Profile faz com cada subsequência ($w = m$).
 
+\subsection{Etapa 1: AGNES com DTW}
+
+A matriz de séries tem $264$ clientes $\times$ $1.096$ dias, com normalização Z global. A matriz de distâncias DTW foi calculada com \texttt{tslearn} \cite{tavenard2020} e banda de Sakoe-Chiba de raio $7$ dias, permitindo absorver defasagens de até uma semana (férias e feriados em datas diferentes) sem alinhar estações distintas. Sobre ela aplicamos AGNES com ligação \textit{average} e Ward (\texttt{scipy}), comparando a correlação cofenética. Para cada $k \in \{2,\dots,10\}$ cortamos o dendrograma em $k$ grupos e calculamos a silhueta sobre a própria matriz DTW. O $k$ escolhido é o de maior silhueta média, exigindo grupos com pelo menos $3$ clientes: um ``grupo'' de um ou dois clientes é um \textit{outlier}, não um perfil.
+
+\subsection{Etapa 2: Matrix Profile}
+
+A série representativa é o \textbf{medoide} do maior grupo da Etapa~1: o cliente com menor soma de distâncias DTW aos demais membros. Usamos sua série horária de 2014 ($8.760$ pontos). A janela $m$ foi escolhida pela ACF: picos em $24, 48, 72\dots$ horas, todos acima de $0{,}92$, com o maior em $24$ h ($0{,}95$); o lag de $168$ h ($0{,}94$) não supera o diário. Adotamos $m = 24$, um ciclo diário completo. O perfil foi calculado com \texttt{stumpy.stump}, que z-normaliza cada subsequência, e comparado com \texttt{stumpy.aamp}, sem normalização.
+
+\subsection{Etapa 3: ARIMA}
+
+A série modelada é o consumo diário (kWh/dia) do mesmo cliente medoide, de 2012 a 2014. As últimas $56$ observações (06/11 a 31/12/2014) foram reservadas para teste e não participaram de nenhuma decisão. Sobre o treino ($1.040$ dias): (1) inspeção visual e decomposição STL; (2) ACF e PACF; (3) teste ADF; (4) diferenciações até a estacionariedade, combinando ADF e ACF; (5) busca de ordens por AIC com $p, q \in \{0,1,2\}$ e $P, Q \in \{0,1\}$, para um ARIMA não sazonal e um SARIMA com $s = 7$; (6) diagnóstico de resíduos (Ljung-Box, Jarque-Bera, gráficos); e (7) previsão com intervalo de confiança de $95\%$, comparada ao teste e a um modelo ingênuo sazonal (repetição da última semana).
+
 \end{document}
