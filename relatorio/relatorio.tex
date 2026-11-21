@@ -178,4 +178,30 @@ A ligação \textit{average} preserva melhor as distâncias originais (correlaç
   \label{fig:perfis}
 \end{figure}
 
+\subsection{Matrix Profile}
+
+O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, $22$ horas preenchidas no tratamento foram mascaradas, de modo que \textit{motifs} e \textit{discords} vêm apenas de dados medidos.
+
+\textbf{Motif.} O par de menor distância (Figura~\ref{fig:mp}, meio) liga duas terças-feiras, 11/02 e 08/04/2014, ambas a partir das 9h, com distância z-normalizada de $0{,}232$. As janelas mostram consumo alto e estável até o início da noite, queda brusca após as 21h, vale de madrugada e retomada na manhã seguinte: o ciclo típico de dia útil, que é o padrão mais repetido da série. Os níveis absolutos diferem um pouco (abril tem consumo noturno levemente maior), mas o formato é praticamente o mesmo.
+
+\textbf{Discords.} A subsequência mais isolada começa às 8h de \textbf{01/01/2014} (distância $5{,}08$): no feriado de Ano-Novo o consumo fica plano, em torno de $60$ kWh/h, por quase $24$ horas, sem o patamar diurno de dia útil, e só sobe às 6h de 02/01, quando a atividade recomeça (Figura~\ref{fig:mp}, base). Os seguintes são 24/12 às 17h (noite e dia de Natal, $4{,}52$) e 20/04 às 11h (domingo de Páscoa, $1{,}89$). O Matrix Profile encontrou os feriados sem receber nenhum calendário.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig11_acf_horaria.png}\\[3pt]
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig12b_motif_sobreposicao.png}\\[3pt]
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig13b_discord_sobreposicao.png}
+  \caption{Topo: ACF da série horária (picos a cada 24 h; base da escolha $m = 24$). Meio: par \textit{motif} em valores originais e z-normalizados. Base: \textit{discord} (01/01/2014) e sua vizinha mais próxima.}
+  \label{fig:mp}
+\end{figure}
+
+\textbf{Papel da normalização Z.} Para isolar o efeito, multiplicamos por $1{,}8$ um dia comum (11/02/2014), mudando a escala e mantendo o formato (Figura~\ref{fig:znorm}). No perfil \textbf{sem normalização}, esse dia salta para a $5^{\text{a}}$ posição entre $8.737$ subsequências. No perfil \textbf{z-normalizado}, a janela alinhada ao dia escalado fica na posição $8.650$, entre as menos anômalas do ano. O que sobe ali são só as janelas que cruzam a meia-noite, onde a multiplicação criou um degrau artificial, que é de fato uma mudança de formato. Na série original o mesmo efeito aparece: sem normalização o maior \textit{discord} é 24/12 às 13h, escolhido apenas por ter consumo baixo ($72$ kWh/h contra média anual de $111$ kWh/h). Como o nível varia com a estação e com o porte do cliente, a normalização Z por subsequência é o que faz o MP responder ``o padrão é diferente?'' em vez de ``o nível é diferente?'', eliminando falsos positivos de escala.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig14_znorm_experimento.png}
+  \caption{Experimento de escala: série com um dia multiplicado por $1{,}8$ (topo), Matrix Profile z-normalizado (meio) e sem normalização (base).}
+  \label{fig:znorm}
+\end{figure}
+
 \end{document}
