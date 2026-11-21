@@ -400,6 +400,56 @@ md(r"""
 - Clientes diferem tanto na **escala** quanto no **formato** do perfil (comercial, residencial, turno noturno), o que motiva o agrupamento.
 """)
 
+# =============================================================================
+# 4. Pré-processamento
+# =============================================================================
+md(r"""
+## 4. Pré-processamento
+
+Cada passo fica numa função pequena para ser fácil auditar o que foi alterado. A ordem importa:
+
+1. Ordenar o índice e remover timestamps duplicados.
+2. Ajustar a convenção do timestamp e converter kW → kWh.
+3. Garantir a grade regular de 15 min.
+4. Corrigir as incoerências do horário de verão.
+5. Descartar dias copiados pela fonte.
+6. Transformar zeros que representam ausência em `NaN`.
+7. Interpolar lacunas curtas e agregar para frequência horária e diária.
+8. Recortar o período, selecionar clientes e preencher lacunas longas com o padrão semanal.
+9. Normalizar (Z-score global e Z-score com janela móvel).
+""")
+
+md("### 4.1 Ordenação e duplicatas")
+
+code(r"""
+def remover_duplicatas(df: pd.DataFrame) -> pd.DataFrame:
+    # Mantém a primeira ocorrência de cada timestamp e garante ordem cronológica.
+    antes = len(df)
+    df = df[~df.index.duplicated(keep="first")].sort_index()
+    print(f"Timestamps duplicados removidos: {antes - len(df)}")
+    return df
+
+
+df = remover_duplicatas(df_raw.copy())
+""")
+
+md(r"""
+### 4.2 Convenção do timestamp e unidade
+
+O timestamp marca o **fim** do intervalo (`00:15` = consumo de 00:00 a 00:15). Deslocamos 15 min para trás para que marque o **início**: assim, ao agregar por hora ou dia, o intervalo 23:45–00:00 fica no dia certo. Também convertemos potência média (kW) em energia (kWh = kW × 0,25 h), que pode ser somada na agregação.
+""")
+
+code(r"""
+def ajustar_timestamp_e_unidade(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.index = df.index - pd.Timedelta(minutes=15)
+    return df * 0.25
+
+
+df = ajustar_timestamp_e_unidade(df)
+print("Novo período:", df.index.min(), "->", df.index.max())
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
