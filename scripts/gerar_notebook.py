@@ -527,6 +527,57 @@ def remover_dias_copiados(df: pd.DataFrame) -> pd.DataFrame:
 df = remover_dias_copiados(df)
 """)
 
+md(r"""
+### 4.6 Zeros que significam ausência
+
+Dois casos:
+
+1. **Antes da entrada do cliente**: todo zero anterior à primeira medição positiva vira `NaN`.
+2. **Falha de medição**: sequências de zeros com **1 dia ou mais** (`MIN_ZEROS_FALHA` = 96 registros). Nenhum cliente ativo consome exatamente 0 kWh por 24 h seguidas; isso é medidor parado ou cliente desligado. Zeros curtos (alguns minutos) são mantidos porque podem ser reais.
+
+Também checamos valores negativos, que não fazem sentido físico para consumo.
+""")
+
+code(r"""
+def mascara_sequencias_zero(x: np.ndarray, min_len: int) -> np.ndarray:
+    # Retorna True nas posições que pertencem a sequências de zeros com tamanho >= min_len.
+    eh_zero = np.r_[0, (x == 0).astype(np.int8), 0]
+    borda = np.diff(eh_zero)
+    inicios, fins = np.where(borda == 1)[0], np.where(borda == -1)[0]
+    mascara = np.zeros(len(x), dtype=bool)
+    for i, f in zip(inicios, fins):
+        if f - i >= min_len:
+            mascara[i:f] = True
+    return mascara
+
+
+def tratar_zeros(df: pd.DataFrame, min_len: int) -> pd.DataFrame:
+    df = df.copy()
+    n_neg = int((df < 0).sum().sum())
+    df = df.mask(df < 0)
+
+    # (1) zeros antes da primeira medição positiva
+    ativo = df.gt(0).cummax()
+    n_inicio = int((~ativo & df.eq(0)).sum().sum())
+    df = df.where(ativo)
+
+    # (2) sequências longas de zeros = falha de medição
+    n_falha = 0
+    for c in df.columns:
+        m = mascara_sequencias_zero(df[c].to_numpy(), min_len)
+        n_falha += int(m.sum())
+        df.loc[m, c] = np.nan
+
+    print(f"Valores negativos -> NaN:             {n_neg:,}")
+    print(f"Zeros antes da entrada -> NaN:        {n_inicio:,}")
+    print(f"Zeros em falhas (>= {min_len} reg.) -> NaN: {n_falha:,}")
+    return df
+
+
+df = tratar_zeros(df, MIN_ZEROS_FALHA)
+print(f"\nFração de NaN na base após o tratamento: {df.isna().mean().mean():.1%}")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
