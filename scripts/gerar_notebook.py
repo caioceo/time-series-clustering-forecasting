@@ -983,6 +983,44 @@ md(r"""
 A ACF tem picos em **24, 48, 72… horas**, todos acima de 0,9 e caindo devagar: a série repete o mesmo desenho a cada dia. Escolhemos **m = 24**: a subsequência cobre exatamente um ciclo diário completo, a unidade natural de repetição do consumo. Uma janela de 168 h (semana) só valeria a pena se a ACF destacasse o lag 168 acima dos lags diários, o que não acontece aqui; além disso, daria apenas ~52 ciclos no ano para comparar.
 """)
 
+md("### 6.3 Motif: o par de subsequências mais parecido")
+
+code(r"""
+idx_motif = int(np.nanargmin(P))
+idx_vizinho = int(I[idx_motif])
+print(f"Motif: {inicio_sub[idx_motif]:%a %d/%m/%Y %H:%M}  <->  {inicio_sub[idx_vizinho]:%a %d/%m/%Y %H:%M}"
+      f"  |  distância z-normalizada = {P[idx_motif]:.3f}")
+
+
+def plot_mp_destaque(indices, cores, titulo, nome=None):
+    fig, axes = plt.subplots(2, 1, figsize=(14, 6), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+    axes[0].plot(serie_h.index, T, lw=0.4, color="#999999")
+    for i, cor in zip(indices, cores):
+        axes[0].plot(serie_h.index[i: i + m], T[i: i + m], lw=2, color=cor)
+        axes[1].axvline(inicio_sub[i], color=cor, ls="--", lw=1.2)
+    axes[1].plot(inicio_sub, P, lw=0.6, color="#4C72B0")
+    axes[0].set(title=titulo, ylabel="kWh")
+    axes[1].set(ylabel="Matrix Profile")
+    plt.tight_layout(); salvar(nome); plt.show()
+
+
+def plot_sobreposicao(indices, cores, rotulos_leg, titulo, nome=None):
+    fig, axes = plt.subplots(1, 2, figsize=(14, 3.5))
+    for i, cor, r in zip(indices, cores, rotulos_leg):
+        axes[0].plot(range(m), T[i: i + m], marker="o", ms=3, color=cor, label=r)
+        axes[1].plot(range(m), znormalize(T[i: i + m]), marker="o", ms=3, color=cor, label=r)
+    axes[0].set(title=f"{titulo}: valores originais", xlabel="hora dentro da janela", ylabel="kWh")
+    axes[1].set(title=f"{titulo}: z-normalizadas (o que o MP compara)", xlabel="hora dentro da janela", ylabel="z")
+    axes[0].legend(fontsize=8)
+    plt.tight_layout(); salvar(nome); plt.show()
+
+
+plot_mp_destaque([idx_motif, idx_vizinho], ["#C44E52", "#55A868"], f"Par motif (m = {m}) destacado na série", nome="fig12a_motif_serie")
+plot_sobreposicao([idx_motif, idx_vizinho], ["#C44E52", "#55A868"],
+                  [f"{inicio_sub[idx_motif]:%a %d/%m %Hh}", f"{inicio_sub[idx_vizinho]:%a %d/%m %Hh}"],
+                  "Motif", nome="fig12b_motif_sobreposicao")
+""")
+
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {
