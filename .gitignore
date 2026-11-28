@@ -222,3 +222,6 @@ __marimo__/
 # Dados (baixados/gerados pelo notebook)
 data/
 
+
+# Zip de entrega com a base (270 MB, passa do limite do GitHub)
+entrega_series_temporais.zip

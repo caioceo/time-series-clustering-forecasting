@@ -13,10 +13,11 @@ Autores: Thiago Domingos V. R. dos Santos, Enzo, Caio.
 | `relatorio/relatorio.pdf` | Relatório final |
 | `relatorio/relatorio.tex` | Fonte LaTeX do relatório (usa as figuras de `imagens/`) |
 | `imagens/` | Figuras geradas pelo notebook e usadas no relatório |
+| `data/raw/electricity.zip` | Base original da UCI (só no zip de entrega; no repositório o notebook baixa sozinho) |
 
 ## Como executar
 
-Requisitos: **Python 3.10 a 3.13** e conexão com a internet na primeira execução. Testado com Python 3.13 no Windows 11.
+Requisitos: **Python 3.10 a 3.13**. Testado com Python 3.13 no Windows 11 (pandas 2.3 e 3.1).
 
 ```bash
 # 1. Na pasta extraída, crie e ative um ambiente virtual
@@ -37,8 +38,8 @@ Abra o notebook a partir desta pasta: os caminhos (`data/`, `imagens/`) são rel
 
 ### O que acontece na primeira execução
 
-- O notebook **baixa a base sozinho** da UCI (~260 MB) para `data/raw/` e extrai o arquivo `LD2011_2014.txt` (~700 MB). Não é preciso baixar nada à mão.
-- Se o download falhar (rede bloqueada, UCI fora do ar), baixe o zip manualmente em <https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014> e salve como `data/raw/electricity.zip`. O notebook extrai a partir dele.
+- No zip de entrega a base **já vem incluída** em `data/raw/electricity.zip`. O notebook extrai dela o arquivo `LD2011_2014.txt` (~700 MB), sem precisar de internet. Deixe ~1 GB livre em disco.
+- Clonando o repositório, a base não vem junto (passa do limite do GitHub): o notebook baixa sozinho da UCI (~260 MB). Se o download falhar, baixe o zip em <https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014> e salve como `data/raw/electricity.zip`.
 - A leitura do `.txt` leva cerca de 1 minuto e gera um cache em `data/processed/`. Nas execuções seguintes a base carrega em segundos.
 - A execução completa leva cerca de **10 a 15 minutos**, a maior parte na matriz DTW (264 × 264 séries) e na busca de ordens do ARIMA.
 - Recomenda-se ter pelo menos **4 GB de RAM livres**.
