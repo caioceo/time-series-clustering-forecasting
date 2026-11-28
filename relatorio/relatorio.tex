@@ -32,7 +32,8 @@
 
 \author{
   \normalsize\textbf{Thiago Domingos V. R. dos Santos, Enzo, Caio}\\
-  \small Ciência de Dados e Aprendizado de Máquina -- Repositório: \url{https://github.com/caioceo/time-series-clustering-forecasting}
+  \small Ciência de Dados e Aprendizado de Máquina\\
+  \small Repositório: \url{https://github.com/caioceo/time-series-clustering-forecasting}
 }
 
 \date{}
@@ -43,12 +44,12 @@
 \vspace{-0.4cm}
 
 \begin{abstract}
-  \noindent\footnotesize This work applies a complete time series mining pipeline to the \textit{ElectricityLoadDiagrams20112014} dataset (UCI), with the 15-minute electricity consumption of $370$ Portuguese clients from 2011 to 2014. Data preparation handles hidden missing values: leading zeros of clients not yet connected, long metering failures, daylight saving artifacts and $3{,}026$ client-days copied by the source from previous days, producing regular hourly and daily series for $264$ clients. Hierarchical clustering (AGNES) on a Dynamic Time Warping distance matrix (Sakoe-Chiba radius of $7$ days) and silhouette analysis select Ward linkage with $k = 2$ (silhouette $= 0.384$), separating a summer/commerce profile from a winter/office profile. The Matrix Profile ($m = 24$\,h) of the medoid client finds a weekday motif and flags New Year's Day, Christmas and Easter as discords; a controlled scaling experiment shows how z-normalization removes scale-driven false positives. Finally, a SARIMA$(2,1,2)(1,1,1)_7$ model yields white-noise residuals (Ljung-Box $p > 0.30$) and a MAPE of $5.15\%$ on an 8-week hold-out set.
+  \noindent\footnotesize This work applies a complete time series mining pipeline to the \textit{ElectricityLoadDiagrams20112014} dataset (UCI), with the 15-minute electricity consumption of $370$ Portuguese clients from 2011 to 2014. Data preparation handles hidden missing values: leading zeros of clients not yet connected, long metering failures, daylight saving artifacts and $3{,}026$ client-days copied by the source from previous days, producing regular hourly and daily series for $264$ clients. Hierarchical clustering (AGNES) on a Dynamic Time Warping distance matrix (Sakoe-Chiba radius of $7$ days) and silhouette analysis select Ward linkage with $k = 2$ (silhouette $= 0.384$), separating a summer/commerce profile from a winter/office profile. The Matrix Profile ($m = 24$\,h) of the medoid client finds a weekday motif and flags New Year's Day, Christmas and Easter as discords; a controlled scaling experiment shows how z-normalization removes scale-driven false positives. Finally, a seasonal ARIMA with a seasonal difference collapses to a unit-root seasonal MA ($\Theta = -1.00$), a sign of over-differencing; the weekly pattern is deterministic and is better modeled as a regression on day-of-week and holiday indicators with ARIMA$(1,1,1)(0,0,1)_7$ errors. This model is invertible, leaves white-noise residuals (Ljung-Box $p > 0.28$) and reaches the lowest RMSE ($174$ kWh/day, MAPE $5.2\%$) on an 8-week hold-out set.
 \end{abstract}
 
 \vspace{0.1cm}
 \noindent\footnotesize\textbf{Resumo.}
-Este trabalho aplica um pipeline completo de mineração de séries temporais à base \textit{ElectricityLoadDiagrams20112014} (UCI), com o consumo elétrico a cada $15$ minutos de $370$ clientes portugueses entre 2011 e 2014. A preparação trata ausências disfarçadas: zeros antes da ligação do cliente, falhas longas de medição, artefatos do horário de verão e $3.026$ cliente-dias copiados pela fonte a partir de dias anteriores. O resultado são séries horárias e diárias regulares para $264$ clientes. O agrupamento hierárquico AGNES sobre uma matriz de distâncias DTW (banda de Sakoe-Chiba de $7$ dias), avaliado pela silhueta, seleciona a ligação de Ward com $k = 2$ (silhueta $= 0{,}384$), separando um perfil de verão/comércio de um perfil de inverno/escritório. O Matrix Profile ($m = 24$\,h) do cliente medoide encontra um \textit{motif} de dia útil e aponta Ano-Novo, Natal e Páscoa como \textit{discords}; um experimento controlado de escala mostra como a normalização Z elimina falsos positivos de escala. Por fim, um SARIMA$(2,1,2)(1,1,1)_7$ produz resíduos sem autocorrelação (Ljung-Box $p > 0{,}30$) e MAPE de $5{,}15\%$ em $8$ semanas reservadas para teste.
+Este trabalho aplica um pipeline completo de mineração de séries temporais à base \textit{ElectricityLoadDiagrams20112014} (UCI), com o consumo elétrico a cada $15$ minutos de $370$ clientes portugueses entre 2011 e 2014. A preparação trata ausências disfarçadas: zeros antes da ligação do cliente, falhas longas de medição, artefatos do horário de verão e $3.026$ cliente-dias copiados pela fonte a partir de dias anteriores. O resultado são séries horárias e diárias regulares para $264$ clientes. O agrupamento hierárquico AGNES sobre uma matriz de distâncias DTW (banda de Sakoe-Chiba de $7$ dias), avaliado pela silhueta, seleciona a ligação de Ward com $k = 2$ (silhueta $= 0{,}384$), separando um perfil de verão/comércio de um perfil de inverno/escritório. O Matrix Profile ($m = 24$\,h) do cliente medoide encontra um \textit{motif} de dia útil e aponta Ano-Novo, Natal e Páscoa como \textit{discords}; um experimento controlado de escala mostra como a normalização Z elimina falsos positivos de escala. Por fim, o SARIMA com diferença sazonal leva o MA sazonal a $\Theta = -1{,}00$, sinal de sobrediferenciação: o padrão semanal é determinístico e fica melhor modelado por regressão com indicadoras de dia da semana e de feriado e erros ARIMA$(1,1,1)(0,0,1)_7$. Esse modelo é invertível, deixa resíduos sem autocorrelação (Ljung-Box $p > 0{,}28$) e tem o menor RMSE ($174$ kWh/dia, MAPE de $5{,}2\%$) em $8$ semanas reservadas para teste.
 \normalsize
 
 \section{Introdução}
@@ -63,11 +64,11 @@ O pipeline tem quatro partes: (i) preparação e regularização das séries; (i
 
 \textbf{Distância entre séries.} A distância Euclidiana compara pontos no mesmo instante e penaliza qualquer defasagem. O \textit{Dynamic Time Warping} (DTW) \cite{sakoe1978,berndt1994} encontra o alinhamento de custo mínimo entre duas séries por programação dinâmica, permitindo que um trecho de uma série se alinhe a um trecho deslocado da outra. A banda de Sakoe-Chiba \cite{sakoe1978} restringe o alinhamento a uma janela de raio $r$ em torno da diagonal, o que evita alinhamentos patológicos e reduz o custo de $O(n^2)$ para $O(nr)$. Rakthanmanon et al. \cite{rakthanmanon2012} mostram que comparar séries sem normalização Z leva a resultados dominados por nível e escala, e não por formato.
 
-\textbf{Agrupamento hierárquico.} O AGNES (\textit{AGglomerative NESting}) \cite{kaufman1990} parte de grupos unitários e funde, a cada passo, o par mais próximo, gerando um dendrograma. Na ligação \textit{average} a distância entre grupos é a média das distâncias entre pares; na ligação de Ward \cite{ward1963} funde-se o par que menos aumenta a variância interna. Ward é derivado para distância Euclidiana, e com DTW funciona como heurística. O coeficiente de silhueta \cite{rousseeuw1987} mede, para cada objeto, o quanto ele está mais próximo do próprio grupo que do grupo vizinho, e serve como critério objetivo para o número de grupos.
+\textbf{Agrupamento hierárquico.} O AGNES (\textit{AGglomerative NESting}) \cite{kaufman1990} parte de grupos unitários e funde, a cada passo, o par mais próximo, gerando um dendrograma. Na ligação \textit{average} a distância entre grupos é a média das distâncias entre pares; na ligação de Ward \cite{ward1963} funde-se o par que menos aumenta a variância interna. Ward é derivado para distância Euclidiana, e com DTW funciona como heurística. O coeficiente de silhueta \cite{rousseeuw1987} mede, para cada objeto, o quanto ele está mais próximo do próprio grupo que do grupo vizinho, e serve como critério objetivo para o número de grupos; Kaufman e Rousseeuw \cite{kaufman1990} consideram valores médios entre $0{,}26$ e $0{,}50$ indício de estrutura fraca, que deve ser confirmada por outros meios. A estabilidade de uma partição pode ser verificada comparando-a com a de outro método pelo índice de Rand ajustado (ARI) \cite{hubert1985}. Aghabozorgi et al. \cite{aghabozorgi2015} revisam as combinações de representação, distância e algoritmo usadas no agrupamento de séries temporais.
 
 \textbf{Matrix Profile.} O Matrix Profile \cite{yeh2016} armazena, para cada subsequência de tamanho $m$ de uma série, a distância Euclidiana z-normalizada até sua vizinha mais próxima (excluindo sobreposições triviais). O mínimo do perfil indica o \textit{motif} (par mais parecido) e o máximo indica o \textit{discord} (subsequência mais isolada, ou seja, uma anomalia). Usamos a biblioteca \texttt{stumpy} \cite{law2019}.
 
-\textbf{Modelos ARIMA.} A metodologia de Box-Jenkins \cite{box2015} modela uma série estacionária como combinação de termos autorregressivos (AR) e de médias móveis (MA), após $d$ diferenciações; a versão sazonal SARIMA acrescenta termos e diferenças no período $s$. A estacionariedade é verificada pelo teste de Dickey-Fuller Aumentado \cite{dickey1979}, a ordem é escolhida pelo AIC \cite{akaike1974}, e a adequação do modelo pelo teste de Ljung-Box \cite{ljung1978} sobre os resíduos. A decomposição STL \cite{cleveland1990} auxilia a visualizar tendência e sazonalidade.
+\textbf{Modelos ARIMA.} A metodologia de Box-Jenkins \cite{box2015} modela uma série estacionária como combinação de termos autorregressivos (AR) e de médias móveis (MA), após $d$ diferenciações; a versão sazonal SARIMA acrescenta termos e diferenças no período $s$. A estacionariedade é verificada pelo teste de Dickey-Fuller Aumentado \cite{dickey1979}, a ordem é escolhida pelo AIC \cite{akaike1974}, e a adequação do modelo pelo teste de Ljung-Box \cite{ljung1978} sobre os resíduos. A decomposição STL \cite{cleveland1990} auxilia a visualizar tendência e sazonalidade. A diferença sazonal só é adequada quando a sazonalidade é estocástica. Quando o padrão sazonal é estável, diferenciar é excessivo, e o sintoma é um coeficiente MA estimado em $-1$, que cancela a diferença aplicada. Nesse caso, o recomendado é a regressão com erros ARIMA, com o efeito sazonal e os feriados como regressores \cite{hyndman2021}. Entre modelos com AIC a menos de 2 unidades do melhor, a diferença não é informativa e prefere-se o mais simples \cite{burnham2002}.
 
 \section{Metodologia}
 
@@ -113,7 +114,7 @@ Cada passo foi implementado como uma função isolada, na ordem abaixo:
 
 \subsection{Etapa 1: AGNES com DTW}
 
-A matriz de séries tem $264$ clientes $\times$ $1.096$ dias, com normalização Z global. A matriz de distâncias DTW foi calculada com \texttt{tslearn} \cite{tavenard2020} e banda de Sakoe-Chiba de raio $7$ dias, permitindo absorver defasagens de até uma semana (férias e feriados em datas diferentes) sem alinhar estações distintas. Sobre ela aplicamos AGNES com ligação \textit{average} e Ward (\texttt{scipy}), comparando a correlação cofenética. Para cada $k \in \{2,\dots,10\}$ cortamos o dendrograma em $k$ grupos e calculamos a silhueta sobre a própria matriz DTW. O $k$ escolhido é o de maior silhueta média, exigindo grupos com pelo menos $3$ clientes: um ``grupo'' de um ou dois clientes é um \textit{outlier}, não um perfil.
+A matriz de séries tem $264$ clientes $\times$ $1.096$ dias, com normalização Z global. A matriz de distâncias DTW foi calculada com \texttt{tslearn} \cite{tavenard2020} e banda de Sakoe-Chiba de raio $7$ dias, permitindo absorver defasagens de até uma semana (férias e feriados em datas diferentes) sem alinhar estações distintas. Sobre ela aplicamos AGNES com ligação \textit{average} e Ward (\texttt{scipy}), comparando a correlação cofenética. Para cada $k \in \{2,\dots,10\}$ cortamos o dendrograma em $k$ grupos e calculamos a silhueta sobre a própria matriz DTW. O $k$ escolhido é o de maior silhueta média, exigindo grupos com pelo menos $3$ clientes: um ``grupo'' de um ou dois clientes é um \textit{outlier}, não um perfil. A estabilidade da partição escolhida foi verificada contra a segunda melhor pelo ARI e por tabela cruzada.
 
 \subsection{Etapa 2: Matrix Profile}
 
@@ -121,7 +122,7 @@ A série representativa é o \textbf{medoide} do maior grupo da Etapa~1: o clien
 
 \subsection{Etapa 3: ARIMA}
 
-A série modelada é o consumo diário (kWh/dia) do mesmo cliente medoide, de 2012 a 2014. As últimas $56$ observações (06/11 a 31/12/2014) foram reservadas para teste e não participaram de nenhuma decisão. Sobre o treino ($1.040$ dias): (1) inspeção visual e decomposição STL; (2) ACF e PACF; (3) teste ADF; (4) diferenciações até a estacionariedade, combinando ADF e ACF; (5) busca de ordens por AIC com $p, q \in \{0,1,2\}$ e $P, Q \in \{0,1\}$, para um ARIMA não sazonal e um SARIMA com $s = 7$; (6) diagnóstico de resíduos (Ljung-Box, Jarque-Bera, gráficos); e (7) previsão com intervalo de confiança de $95\%$, comparada ao teste e a um modelo ingênuo sazonal (repetição da última semana).
+A série modelada é o consumo diário (kWh/dia) do mesmo cliente medoide, de 2012 a 2014. As últimas $56$ observações (06/11 a 31/12/2014) foram reservadas para teste e não participaram de nenhuma decisão. Sobre o treino ($1.040$ dias): (1) inspeção visual e decomposição STL; (2) ACF e PACF; (3) teste ADF; (4) diferenciações até a estacionariedade, combinando ADF e ACF; (5) busca de ordens por AIC com $p, q \in \{0,1,2\}$ e $P, Q \in \{0,1\}$ para três especificações: ARIMA$(p,1,q)$ sem tratamento da semana; SARIMA$(p,1,q)(P,1,Q)_7$, com sazonalidade estocástica; e ARIMA$(p,1,q)(P,0,Q)_7$ com regressores, isto é, indicadoras de dia da semana (segunda-feira como referência) e de feriado nacional português, com sazonalidade determinística. Em 2013 e 2014, Corpo de Deus, 5/out, 1/nov e 1/dez estavam suspensos (Lei 23/2012). Escolhe-se o menor AIC entre os modelos \textbf{admissíveis}, com todas as raízes AR e MA de módulo maior que $1{,}05$, e, a até 2 unidades de AIC, o de menos parâmetros \cite{burnham2002}; (6) diagnóstico de resíduos (Ljung-Box, Jarque-Bera, gráficos); e (7) previsão com intervalo de confiança de $95\%$, comparada ao teste e a um modelo ingênuo sazonal (repetição da última semana).
 
 \section{Resultados e Discussão}
 
@@ -164,6 +165,8 @@ A ligação \textit{average} preserva melhor as distâncias originais (correlaç
   \caption{Gráficos de silhueta detalhados (Ward, $k = 2$ a $7$). Cada faixa é um grupo, ordenado pelo valor de $s(i)$; a linha vermelha é a média. Barras à esquerda do zero são séries mais próximas de outro grupo do que do próprio.}
   \label{fig:silhueta}
 \end{figure*}
+
+\textbf{Estabilidade.} Uma silhueta de $0{,}384$ indica estrutura fraca a razoável \cite{kaufman1990}, por isso comparamos a partição escolhida com a segunda melhor (\textit{average}, $k = 3$). As duas concordam em \textbf{255 dos 264 clientes} (ARI $= 0{,}882$). O grupo de $173$ do Ward corresponde ao de $168$ do \textit{average}, e o de $91$ ao de $87$. O terceiro grupo do \textit{average} tem só $3$ clientes atípicos retirados do primeiro. A divisão em dois perfis aparece com as duas ligações, portanto não é um artefato do uso do Ward, derivado para distância Euclidiana, sobre a matriz DTW.
 
 \textbf{Pontos negativos e ruído.} No corte escolhido, as $9$ séries com $s(i) < 0$ têm valores próximos de zero (o menor é $-0{,}12$): são clientes de fronteira, com características dos dois perfis, e não ruído grave. Nos cortes maiores (Figura~\ref{fig:silhueta}) aparecem grupos pequenos, com a maior parte das barras negativas. Esses grupos não são coesos: foram criados só porque o algoritmo foi forçado a dividir.
 
@@ -208,28 +211,30 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
 
 \textbf{Tendência e sazonalidade.} A série diária do \texttt{MT\_301} mostra nível maior no verão, queda no fim de 2014 e oscilação semanal. Na decomposição STL ($s = 7$), a força da tendência é $0{,}84$ e a da sazonalidade semanal é $0{,}30$. A ACF original (Figura~\ref{fig:acf}, topo) decai lentamente, com picos nos múltiplos de $7$, e a PACF tem um pico dominante no lag $1$ ($0{,}86$).
 
-\textbf{Estacionariedade.} O ADF não rejeita a raiz unitária na série original (estatística $-1{,}93$, $p = 0{,}318$). Com $d = 1$ o teste já rejeita ($-9{,}23$, $p < 0{,}001$), mas a ACF ainda mostra picos nos lags $7, 14, 21\dots$. Por isso aplicamos também a diferença sazonal $D = 1$ com $s = 7$ ($-13{,}18$, $p < 0{,}001$). Na série duplamente diferenciada (Figura~\ref{fig:acf}, base), sobram poucos lags significativos (1, 2, 7 e 14), compatíveis com ordens baixas em AR/MA e com termos sazonais de ordem 1.
+\textbf{Estacionariedade.} O ADF não rejeita a raiz unitária na série original (estatística $-1{,}93$, $p = 0{,}318$). Com $d = 1$ o teste já rejeita ($-9{,}23$, $p < 0{,}001$), mas a ACF ainda mostra picos nos lags $7, 14, 21\dots$. A diferença sazonal $D = 1$ com $s = 7$ também produz série estacionária ($-13{,}18$, $p < 0{,}001$), e a decisão entre tratar a semana por diferenciação ou por regressão foi tomada no ajuste, a seguir. A Figura~\ref{fig:acf} (base) mostra a série com $d = 1$: fora dos múltiplos de $7$, sobram poucos lags significativos, compatíveis com ordens baixas em AR/MA.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.98\columnwidth]{../imagens/fig16a_acf_pacf_original.png}\\[3pt]
-  \includegraphics[width=0.98\columnwidth]{../imagens/fig16c_acf_pacf_d1_s7.png}
-  \caption{ACF e PACF da série original (topo) e após $d = 1$ e $D = 1$, $s = 7$ (base). As linhas pontilhadas marcam múltiplos de 7 dias.}
+  \includegraphics[width=0.98\columnwidth]{../imagens/fig16b_acf_pacf_d1.png}
+  \caption{ACF e PACF da série original (topo) e após $d = 1$ (base). As linhas pontilhadas marcam múltiplos de 7 dias.}
   \label{fig:acf}
 \end{figure}
 
-\textbf{Modelo ajustado.} O melhor modelo pelo AIC foi o \textbf{SARIMA$(2,1,2)(1,1,1)_7$} (AIC $= 12.798{,}0$), bem abaixo do melhor ARIMA não sazonal, o $(2,1,1)$ (AIC $= 13.130{,}3$). Os coeficientes AR e MA não sazonais e o AR sazonal são significativos ($p < 0{,}01$). O MA sazonal estimado ficou em $\Theta_1 = -1{,}00$, no limite da invertibilidade: a diferença sazonal e o MA sazonal praticamente se cancelam, o que indica que o padrão semanal é quase determinístico. O modelo segue utilizável para previsão, mas uma especificação com variáveis indicadoras de dia da semana seria uma alternativa equivalente.
+\textbf{Sobrediferenciação.} O SARIMA de menor AIC é o $(2,1,2)(1,1,1)_7$ (AIC $= 12.798{,}0$), mas seu MA sazonal é $\Theta_1 = -1{,}000$, com raiz MA exatamente unitária. O fator $(1 + \Theta B^7)$ cancela a diferença sazonal $(1 - B^7)$: o modelo desfaz a diferenciação aplicada. É o sintoma clássico de sobrediferenciação \cite{hyndman2021}, e o erro padrão de $\sigma^2$ ($4 \times 10^4$, $p = 0{,}73$) confirma o problema numérico. Os cinco melhores SARIMA têm todos MA sazonal e nenhum é admissível. A conclusão é que o padrão semanal deste cliente é \textbf{determinístico}: cada dia da semana tem efeito estável nos três anos.
 
-\textbf{Diagnóstico dos resíduos.} Os resíduos do SARIMA têm média $-6{,}7$ kWh (desvio $119$ kWh) e \textbf{não apresentam autocorrelação}: o Ljung-Box não rejeita $H_0$ em nenhum lag testado ($p = 0{,}31$; $0{,}67$; $0{,}84$; $0{,}80$ para $h = 7, 14, 21, 28$). Ou seja, o modelo capturou a estrutura de dependência da série. Já o ARIMA$(2,1,1)$ falha em todos os lags ($p < 0{,}001$), confirmando que o termo sazonal é necessário. Os resíduos, porém, não são normais (Jarque-Bera $p < 0{,}01$, curtose $\approx 21$) e têm variância não constante ($H = 1{,}45$). As caudas pesadas vêm de feriados, choques grandes e raros que o modelo não tem como antecipar (Figura~\ref{fig:residuos}). Por isso os intervalos de confiança devem ser lidos como aproximados.
+\textbf{Modelo escolhido.} Com a semana tratada por regressão, o critério seleciona o \textbf{ARIMA$(1,1,1)(0,0,1)_7$ com regressores} (AIC $= 12.772{,}4$, contra $13.130{,}3$ do melhor ARIMA$(2,1,1)$ sem regressores, ambos com $d = 1$ sobre a mesma amostra). É o menor AIC entre os admissíveis e também o mais simples: os modelos seguintes ficam a menos de 2 unidades dele, mas têm mais parâmetros. Todos os coeficientes são significativos e o menor módulo das raízes é $1{,}12$, longe do círculo unitário: AR $= 0{,}53$, MA $= -0{,}89$, MA sazonal $= 0{,}25$. Em relação à segunda-feira, terça a quinta não diferem ($p > 0{,}1$), enquanto sexta ($+107$ kWh), sábado ($+185$) e domingo ($+115$) consomem mais, o perfil de comércio do Grupo~1. Feriados reduzem o consumo em $166$ kWh/dia ($p < 0{,}001$).
+
+\textbf{Diagnóstico dos resíduos.} Os resíduos têm média $0{,}96$ kWh (desvio $112$ kWh) e \textbf{não apresentam autocorrelação}: o Ljung-Box não rejeita $H_0$ em nenhum lag ($p = 0{,}29$; $0{,}59$; $0{,}86$; $0{,}85$ para $h = 7, 14, 21, 28$). A variância também não muda de forma significativa ao longo da amostra ($H = 1{,}22$, $p = 0{,}06$), e os resíduos se comportam como \textbf{ruído branco} (Figura~\ref{fig:residuos}). O ARIMA$(2,1,1)$ falha em todos os lags ($p < 0{,}001$), o que confirma que a semana precisa ser modelada. A curtose caiu de $20{,}9$ no SARIMA para $15{,}2$, mas os resíduos continuam não normais (Jarque-Bera $p < 0{,}01$). O regressor de feriado capta o efeito médio, mas Natal e Ano-Novo variam de ano para ano. Por isso os intervalos de confiança devem ser lidos como aproximados.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.98\columnwidth]{../imagens/fig17_residuos.png}
-  \caption{Diagnóstico dos resíduos do SARIMA$(2,1,2)(1,1,1)_7$: série padronizada, histograma, Q-Q plot e correlograma.}
+  \caption{Diagnóstico dos resíduos do ARIMA$(1,1,1)(0,0,1)_7$ com regressores: série padronizada, histograma, Q-Q plot e correlograma.}
   \label{fig:residuos}
 \end{figure}
 
-\textbf{Previsão e teste.} A Tabela~\ref{tab:previsao} e a Figura~\ref{fig:previsao} comparam as previsões das $8$ semanas de teste. O SARIMA tem o menor erro (MAPE $5{,}15\%$) e reproduz a oscilação semanal, enquanto o ARIMA não sazonal prevê uma linha praticamente constante. O intervalo de $95\%$ cobriu $98\%$ dos dias. O único ponto fora é o \textbf{dia de Natal}, que concentra a maior parte do erro. A vantagem sobre o ingênuo sazonal é modesta, o que é esperado num horizonte curto em que o padrão semanal se mantém. Reajustado com a série completa, o modelo projeta os 30 dias seguintes a 2014 com a mesma estrutura semanal.
+\textbf{Previsão e teste.} A Tabela~\ref{tab:previsao} e a Figura~\ref{fig:previsao} comparam as $8$ semanas de teste. O modelo com regressores tem o \textbf{menor RMSE} ($174{,}1$, contra $187{,}7$ do SARIMA). A diferença vem do \textbf{dia de Natal}, o dia que mais pesa no RMSE: o regressor de feriado reduz o erro desse dia de $1.177$ para $1.019$ kWh. Nos dias comuns o SARIMA erra um pouco menos (MAE de $87$ contra $94$ kWh sem 08/12 e 25/12), o que explica o empate em MAE e MAPE. Os dois superam o ARIMA não sazonal, que prevê uma linha quase constante, e o ingênuo sazonal. Como a precisão é equivalente, a escolha se apoia na especificação: o modelo com regressores é invertível, tem inferência válida e coeficientes interpretáveis, o que o SARIMA, com raiz unitária no MA, não tem. O intervalo de $95\%$ cobriu $98\%$ dos dias. O Natal continua sendo o maior erro: a queda é bem maior que a de um feriado médio. Reajustado com a série completa, o modelo projeta os 30 dias seguintes a 2014, já com o feriado de 1º de janeiro.
 
 \begin{table}[htbp]
   \centering
@@ -240,7 +245,8 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
     \toprule
     \textbf{Modelo} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE} \\
     \midrule
-    SARIMA$(2,1,2)(1,1,1)_7$ & $\mathbf{106{,}8}$ & $\mathbf{187{,}7}$ & $\mathbf{5{,}15\%}$ \\
+    ARIMA$(1,1,1)(0,0,1)_7$ + reg. & $110{,}6$ & $\mathbf{174{,}1}$ & $5{,}21\%$ \\
+    SARIMA$(2,1,2)(1,1,1)_7$ & $\mathbf{106{,}7}$ & $187{,}7$ & $\mathbf{5{,}15\%}$ \\
     ARIMA$(2,1,1)$ & $124{,}8$ & $207{,}4$ & $5{,}96\%$ \\
     Ingênuo sazonal & $112{,}9$ & $204{,}6$ & $5{,}42\%$ \\
     \bottomrule
@@ -250,7 +256,7 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.98\columnwidth]{../imagens/fig18_previsao_teste.png}
-  \caption{Previsão do SARIMA com IC 95\% e do ARIMA não sazonal frente à base de teste reservada.}
+  \caption{Previsão do modelo escolhido com IC 95\%, do SARIMA e do ARIMA não sazonal frente à base de teste reservada.}
   \label{fig:previsao}
 \end{figure}
 
@@ -258,13 +264,18 @@ O medoide do Grupo~1 é o cliente \texttt{MT\_301}. Na série horária de 2014, 
 
 O trabalho mostrou que, em séries de medidores, a etapa de preparação decide a qualidade de tudo o que vem depois. A base parecia limpa nos testes globais (sem \texttt{NaN}, sem duplicatas, índice regular), mas tinha milhões de zeros que significavam ausência, artefatos de horário de verão e milhares de dias copiados pela fonte. Esses últimos só apareceram porque a primeira versão do Matrix Profile encontrou um ``\textit{motif}'' de distância zero entre 19/12 e 26/12/2014.
 
-Com os dados tratados: (i) o AGNES com DTW, cortado pela silhueta, separou $264$ clientes em dois perfis interpretáveis (verão/comércio e inverno/escritório), com poucas séries de fronteira; (ii) o Matrix Profile com $m = 24$ identificou o dia útil típico como \textit{motif} e os feriados como \textit{discords}, e o experimento de escala mostrou por que a normalização Z é indispensável para não confundir nível com comportamento; (iii) o SARIMA$(2,1,2)(1,1,1)_7$ deixou resíduos sem autocorrelação e previu as $8$ semanas de teste com MAPE de $5{,}15\%$.
+Com os dados tratados: (i) o AGNES com DTW, cortado pela silhueta, separou $264$ clientes em dois perfis interpretáveis (verão/comércio e inverno/escritório), com poucas séries de fronteira e divisão estável entre as ligações (ARI $= 0{,}88$ com o \textit{average}); (ii) o Matrix Profile com $m = 24$ identificou o dia útil típico como \textit{motif} e os feriados como \textit{discords}, e o experimento de escala mostrou por que a normalização Z é indispensável para não confundir nível com comportamento; (iii) na modelagem, o diagnóstico mostrou que a diferença sazonal era excessiva ($\Theta = -1$). O ARIMA$(1,1,1)(0,0,1)_7$ com regressores de dia da semana e feriado é invertível, deixou resíduos de ruído branco e previu as $8$ semanas de teste com o menor RMSE ($174$ kWh/dia, MAPE de $5{,}2\%$).
 
-As principais limitações são a sensibilidade do modelo a feriados e a escolha de um único cliente para as Etapas 2 e 3. Como próximos passos, propomos incluir variáveis indicadoras de feriados (SARIMAX), repetir o Matrix Profile para o medoide de cada grupo e testar o corte com mais grupos usando séries de perfil semanal em vez de séries anuais completas.
+As principais limitações são as caudas pesadas dos resíduos, concentradas em Natal e Ano-Novo, e a escolha de um único cliente para as Etapas 2 e 3. Como próximos passos, propomos um regressor específico para a semana do Natal, repetir o Matrix Profile para o medoide de cada grupo e testar o corte com mais grupos usando séries de perfil semanal em vez de séries anuais completas.
 
 {\footnotesize
 \begin{thebibliography}{99}
 \setlength{\itemsep}{1pt}
+
+\bibitem{aghabozorgi2015}
+Aghabozorgi, S., Shirkhorshidi, A.~S., and Wah, T.~Y. (2015).
+\newblock Time-series clustering -- A decade review.
+\newblock {\em Information Systems}, 53:16--38.
 
 \bibitem{akaike1974}
 Akaike, H. (1974).
@@ -281,6 +292,11 @@ Box, G.~E.~P., Jenkins, G.~M., Reinsel, G.~C., and Ljung, G.~M. (2015).
 \newblock {\em Time Series Analysis: Forecasting and Control}.
 \newblock Wiley, Hoboken, 5th edition.
 
+\bibitem{burnham2002}
+Burnham, K.~P. and Anderson, D.~R. (2002).
+\newblock {\em Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach}.
+\newblock Springer, New York, 2nd edition.
+
 \bibitem{cleveland1990}
 Cleveland, R.~B., Cleveland, W.~S., McRae, J.~E., and Terpenning, I. (1990).
 \newblock {STL}: A seasonal-trend decomposition procedure based on loess.
@@ -290,6 +306,16 @@ Cleveland, R.~B., Cleveland, W.~S., McRae, J.~E., and Terpenning, I. (1990).
 Dickey, D.~A. and Fuller, W.~A. (1979).
 \newblock Distribution of the estimators for autoregressive time series with a unit root.
 \newblock {\em Journal of the American Statistical Association}, 74(366):427--431.
+
+\bibitem{hubert1985}
+Hubert, L. and Arabie, P. (1985).
+\newblock Comparing partitions.
+\newblock {\em Journal of Classification}, 2(1):193--218.
+
+\bibitem{hyndman2021}
+Hyndman, R.~J. and Athanasopoulos, G. (2021).
+\newblock {\em Forecasting: Principles and Practice}.
+\newblock OTexts, Melbourne, 3rd edition. \url{https://otexts.com/fpp3/}.
 
 \bibitem{kaufman1990}
 Kaufman, L. and Rousseeuw, P.~J. (1990).
